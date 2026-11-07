@@ -33,13 +33,15 @@ describe("navigation and formula accessibility", () => {
     expect(container.querySelector("[data-formula-error]")).not.toBeInTheDocument();
   });
 
-  it("includes user feedback and keeps settings separate", () => {
+  it("places feedback immediately before settings in the header tools", () => {
     render(<AppShell><main>content</main></AppShell>);
     const navigation = screen.getByRole("navigation", { name: "主导航" });
-    expect(within(navigation).getAllByRole("link").map((link) => link.textContent)).toEqual(["课程知识检索", "错题集", "学习报告", "专项模拟", "问题反馈"]);
+    expect(within(navigation).getAllByRole("link").map((link) => link.textContent)).toEqual(["课程知识检索", "错题集", "学习报告", "专项模拟"]);
     expect(within(navigation).getByRole("button", { name: "智能答疑" })).toBeInTheDocument();
-    expect(within(navigation).queryByRole("link", { name: "设置" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "设置" })).toHaveAttribute("href", "/settings");
+    const tools = screen.getByRole("navigation", { name: "网站工具" });
+    expect(within(tools).getAllByRole("link").map((link) => link.textContent)).toEqual(["问题反馈", "设置"]);
+    expect(within(tools).getByRole("link", { name: "问题反馈" })).toHaveAttribute("href", "/feedback");
+    expect(within(tools).getByRole("link", { name: "设置" })).toHaveAttribute("href", "/settings");
     expect(screen.queryByRole("button", { name: "切换明暗主题" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "智能答疑" })).toHaveAttribute("aria-current", "page");
   });

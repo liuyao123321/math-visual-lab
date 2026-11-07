@@ -12,7 +12,6 @@ const navItems = [
   { href: "/mistakes", label: "错题集" },
   { href: "/report", label: "学习报告" },
   { href: "/practice", label: "专项模拟" },
-  { href: "/feedback", label: "问题反馈" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -29,9 +28,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <TutorNavigation active={pathname.startsWith("/solve")} />
             {navItems.map(({ href, label }) => <a key={href} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}>{label}</a>)}
           </nav>
-          <a href="/settings" className="site-settings" aria-current={pathname.startsWith("/settings") ? "page" : undefined}>
-            <Settings aria-hidden="true" className="size-4" /><span>设置</span>
-          </a>
+          <nav className="site-header-actions" aria-label="网站工具">
+            <a href="/feedback" className="site-feedback" aria-current={pathname.startsWith("/feedback") ? "page" : undefined}>问题反馈</a>
+            <a href="/settings" className="site-settings" aria-current={pathname.startsWith("/settings") ? "page" : undefined}>
+              <Settings aria-hidden="true" className="size-4" /><span>设置</span>
+            </a>
+          </nav>
         </div>
       </header>
       {children}
