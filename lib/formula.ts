@@ -53,12 +53,8 @@ function findEnd(text: string, start: number, closing: string) {
   return -1;
 }
 
-/** Parse only math markers/known TeX commands; all remaining content stays React text. */
-export function splitMathText(value: string, includeBareCommands = true): MathSegment[] {
-  value = normalizeMathMarkers(value).replace(escapedCommands, "\\");
-  const parts: MathSegment[] = [];
+function* markedMath(value: string) {
   const marker = new RegExp("```(?:latex|math|tex)\\s*\\n|\\$\\$|\\\\\\[|\\\\\\(|\\$|\\\\begin\\{(?:" + environments + ")\\}", "g");
-  let offset = 0;
   let match: RegExpExecArray | null;
   while ((match = marker.exec(value))) {
     if (isEscaped(value, match.index)) continue;
@@ -70,10 +66,28 @@ export function splitMathText(value: string, includeBareCommands = true): MathSe
     const inner = value.slice(marker.lastIndex, end);
     // Do not mistake prices or prose for a dollar-delimited formula.
     if (opening === "$" && (/\d/.test(value[end + 1] ?? "") || (/[\u4e00-\u9fff]/.test(inner) && !/\\text\b/.test(inner)) || /^\d+(?:\.\d+)?\s+(?:and|to)\s*$/i.test(inner))) continue;
-    if (match.index > offset) parts.push({ kind: "text", value: value.slice(offset, match.index), display: false });
-    parts.push({ kind: "math", value: env ? value.slice(match.index, end + closing.length) : inner, display: opening !== "$" && opening !== "\\(" });
-    offset = end + closing.length;
-    marker.lastIndex = offset;
+    const after = end + closing.length;
+    yield { start: match.index, contentStart: marker.lastIndex, contentEnd: end, after, inner, env, display: opening !== "$" && opening !== "\\(" };
+    marker.lastIndex = after;
+  }
+}
+
+/** Find a math span in the original editable source, without normalizing its offsets. */
+export function markedMathAt(value: string, start: number, end: number) {
+  for (const span of markedMath(value)) {
+    if ((start >= span.contentStart && end <= span.contentEnd) || (start === span.start && end === span.after)) return span;
+  }
+}
+
+/** Parse only math markers/known TeX commands; all remaining content stays React text. */
+export function splitMathText(value: string, includeBareCommands = true): MathSegment[] {
+  value = normalizeMathMarkers(value).replace(escapedCommands, "\\");
+  const parts: MathSegment[] = [];
+  let offset = 0;
+  for (const span of markedMath(value)) {
+    if (span.start > offset) parts.push({ kind: "text", value: value.slice(offset, span.start), display: false });
+    parts.push({ kind: "math", value: span.env ? value.slice(span.start, span.after) : span.inner, display: span.display });
+    offset = span.after;
   }
   if (offset < value.length) parts.push({ kind: "text", value: value.slice(offset), display: false });
   if (!includeBareCommands) return parts;

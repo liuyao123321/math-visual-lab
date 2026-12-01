@@ -37,7 +37,6 @@ describe("navigation preview (fixed demonstration, mocked motion)", () => {
   it.each(["concise", "detailed", "visual"] as const)("renders valid, non-AI mathematics for %s", (mode) => {
     const { container } = render(<TutorModePreview mode={mode} />);
     expect(container.querySelector("[data-preview-mode]")).toHaveAttribute("data-preview-mode", mode);
-    expect(screen.getByText("固定示例，不调用 AI")).toBeInTheDocument();
     expect(screen.getByText("求零点与顶点")).toBeInTheDocument();
     expect(container.querySelector("[data-formula-error]")).not.toBeInTheDocument();
     expect(container.querySelectorAll(".katex").length).toBeGreaterThan(0);

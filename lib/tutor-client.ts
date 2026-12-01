@@ -1,11 +1,13 @@
 import { ZodError } from "zod";
 import { explainResultSchema, practiceResultSchema, solveResultSchema, understandingCheckSchema, understandingFeedbackSchema, multiMethodSchema, paperSchema, materialAnalysisSchema, type TutorRequest } from "@/lib/math-schema";
-import { getApiKey } from "@/lib/storage";
+import { getApiKey, getQwenWorkspace, getTutorProvider } from "@/lib/storage";
+import { isQwenWorkspace, qwenWorkspaceHeader, tutorProviderHeader, tutorProviders } from "@/lib/tutor-providers";
 import { handwritingRecognitionSchema, handwritingEvaluationSchema, handwritingHintSchema } from "@/lib/handwriting-schema";
 import { photoTutorResultSchema } from "@/lib/photo-tutoring";
 import { readTextbookSelection } from "@/lib/textbooks";
 import { readPersonalLibrary, searchPersonalExcerpts } from "@/lib/personal-library";
 import { usageHeaders } from "@/lib/usage-client";
+import { practiceVariantsSchema } from "@/lib/practice-training";
 
 export class TutorError extends Error {
   constructor(message: string, public code: string, public status?: number) {
@@ -14,8 +16,13 @@ export class TutorError extends Error {
 }
 
 export async function callTutor(request: TutorRequest, options: { signal?: AbortSignal; onNotice?: (message: string) => void } = {}) {
-  const key = getApiKey();
-  if (!key) throw new TutorError("请先在设置中保存 DeepSeek API 密钥。", "missing_key");
+  const provider = getTutorProvider();
+  const key = getApiKey(provider);
+  if (!key && provider !== "glm") throw new TutorError(`请先在设置中保存 ${tutorProviders[provider].label} API 密钥。`, "missing_key");
+  const workspace = provider === "qwen" ? getQwenWorkspace() : "";
+  if (provider === "qwen" && !isQwenWorkspace(workspace)) {
+    throw new TutorError("请在设置中填写百炼北京地域的业务空间 ID。", "missing_workspace");
+  }
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (options.signal?.aborted) controller.abort();
@@ -26,7 +33,19 @@ export async function callTutor(request: TutorRequest, options: { signal?: Abort
     const selected = readTextbookSelection();
     let scopedRequest = (request.action === "solve" || request.action === "photo-tutor") && request.ragEnabled && request.textbookIds === undefined && selected !== "all"
       ? { ...request, textbookIds: [selected] } : request;
-    if ((scopedRequest.action === "solve" || scopedRequest.action === "photo-tutor") && scopedRequest.ragEnabled && scopedRequest.personalExcerpts === undefined) {
+    if ((scopedRequest.action === "solve" || scopedRequest.action === "photo-tutor") && provider !== "deepseek") {
+      const publicIds = scopedRequest.textbookIds?.filter((id) => !id.startsWith("local-pdf-"));
+      if (scopedRequest.ragEnabled && (publicIds?.length !== scopedRequest.textbookIds?.length || scopedRequest.personalExcerpts?.length)) {
+        options.onNotice?.("个人教材的授权仅适用于 DeepSeek，本次继续答疑。");
+      }
+      scopedRequest = {
+        ...scopedRequest,
+        ragEnabled: scopedRequest.ragEnabled && publicIds?.length !== 0,
+        textbookIds: publicIds?.length ? publicIds : undefined,
+        personalExcerpts: undefined,
+      };
+    }
+    if (provider === "deepseek" && (scopedRequest.action === "solve" || scopedRequest.action === "photo-tutor") && scopedRequest.ragEnabled && scopedRequest.personalExcerpts === undefined) {
       const library = readPersonalLibrary();
       const chosen = scopedRequest.textbookIds;
       const books = library.books.filter((book) => !chosen || chosen.includes(book.id));
@@ -36,7 +55,7 @@ export async function callTutor(request: TutorRequest, options: { signal?: Abort
         // Optional retrieval must not disable recognition or ordinary tutoring.
         // No consent is changed and no private excerpts are sent in this fallback.
         options.onNotice?.(library.error ? "个人教材暂时无法读取，本次不检索教材，继续解析题目。原资料未改动。"
-          : unavailable ? "所选个人教材未授权或已不可用，本次跳过教材检索，继续答疑。可在课程知识检索中切换教材。"
+          : unavailable ? "所选个人教材未授权或已不可用，本次跳过教材检索，继续答疑。可在数学知识库中切换教材。"
           : "纯图片题本次先识别与解析，不检索个人 PDF；如需教材辅助，可补充题干文字后重试。");
         scopedRequest = { ...scopedRequest, ragEnabled: false, textbookIds: undefined, personalExcerpts: undefined };
       } else {
@@ -47,7 +66,13 @@ export async function callTutor(request: TutorRequest, options: { signal?: Abort
     }
     const response = await fetch("/api/tutor", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...usageHeaders() },
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? { Authorization: "Bearer " + key } : {}),
+        ...(workspace ? { [qwenWorkspaceHeader]: workspace } : {}),
+        [tutorProviderHeader]: provider,
+        ...usageHeaders(),
+      },
       body: JSON.stringify(scopedRequest),
       signal: controller.signal,
     });
@@ -60,6 +85,7 @@ export async function callTutor(request: TutorRequest, options: { signal?: Abort
     if (request.action === "work-hint") return handwritingHintSchema.parse(payload.data);
     if (request.action === "multi-method") return multiMethodSchema.parse(payload.data);
     if (request.action === "generate-paper") return paperSchema.parse(payload.data);
+    if (request.action === "practice-variants") return practiceVariantsSchema.parse(payload.data);
     if (request.action === "analyze-material") return materialAnalysisSchema.parse(payload.data);
     if (request.action === "solve") return solveResultSchema.parse(payload.data);
     if (request.action === "explain-step") return explainResultSchema.parse(payload.data);

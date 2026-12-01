@@ -6,7 +6,7 @@ import { examples } from "@/lib/examples";
 import { defaultSettings } from "@/lib/storage";
 import { exampleMethods } from "@/lib/alternative-methods";
 
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.useRealTimers(); });
 
 const upstream = (data: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: typeof data === "string" ? data : JSON.stringify(data) } }] }), { status: 200 });
 const completeAssessment = {
@@ -15,10 +15,100 @@ const completeAssessment = {
   modeReason: "观察函数零点与顶点有助理解。", visualizationUseful: true,
 };
 const solveMock = (data: unknown) => vi.fn().mockResolvedValueOnce(upstream(completeAssessment)).mockResolvedValue(upstream(data));
-const requestFor = (body: unknown) => new NextRequest("http://localhost/api/tutor", { method: "POST", headers: { Authorization: "Bearer sk-test-only", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const requestFor = (body: unknown, provider?: string) => new NextRequest("http://localhost/api/tutor", { method: "POST", headers: { Authorization: "Bearer sk-test-only", "Content-Type": "application/json", ...(provider ? { "X-MathLab-Provider": provider } : {}) }, body: JSON.stringify(body) });
 const payloadOf = async (response: Response) => await response.json() as { code: string; data: { methods: unknown[]; questions: unknown[]; warnings: unknown[] } };
 
 describe("POST /api/tutor", () => {
+  it("retries a test-paper variant that merely rewords the numbers and returns a valid changed version", async () => {
+    const source = { id: "s1", kind: "bank", question: "求函数 $f(x)=3x$ 在 $x=2$ 处的值。", topics: ["函数求值"] };
+    const candidate = { sourceId: source.id, question: "计算 $f(2)$，其中 $f(x)=3x$。", answerLatex: "6",
+      hint: "将自变量代入函数。", topics: source.topics, expectedConcepts: ["代入求值"], difficulty: "基础",
+      choices: { options: ["$3$", "$5$", "$6$", "$9$"], correct: "C" } };
+    const revised = { ...candidate, question: "计算 $f(3)$，其中 $f(x)=4x$。", answerLatex: "12",
+      choices: { options: ["$4$", "$7$", "$12$", "$16$"], correct: "C" } };
+    const fetchMock = vi.fn().mockResolvedValueOnce(upstream({ questions: [candidate] })).mockResolvedValueOnce(upstream({ questions: [revised] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "practice-variants", sources: [source] }));
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((await payloadOf(response)).data.questions).toEqual([revised]);
+  });
+
+  it("explains when the shared GLM key has not been configured", async () => {
+    vi.stubEnv("MATHLAB_FREE_GLM_API_KEY", "");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(new NextRequest("http://localhost/api/tutor", { method: "POST" }));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ code: "missing_key", message: expect.stringContaining("本站免费答疑尚未配置") });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("uses the site GLM key for the default route and rate-limits anonymous calls", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-17T01:02:00Z"));
+    vi.stubEnv("MATHLAB_FREE_GLM_API_KEY", "site-fixture-key");
+    const fetchMock = vi.fn(async () => upstream(exampleMethods(examples[0].id)));
+    vi.stubGlobal("fetch", fetchMock);
+    const request = () => new NextRequest("http://localhost/api/tutor", { method: "POST", body: JSON.stringify({ action: "multi-method", sourceQuestion: examples[0].normalizedQuestion }) });
+    for (let count = 0; count < 6; count += 1) {
+      const response = await POST(request());
+      expect(response.status).toBe(200);
+      expect(await response.text()).not.toContain("site-fixture-key");
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledWith("https://open.bigmodel.cn/api/paas/v4/chat/completions", expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: "Bearer site-fixture-key" }),
+      body: expect.stringContaining('"model":"glm-4.7-flash"'),
+    }));
+    const blocked = await POST(request());
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("Retry-After")).toBe("60");
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect((await POST(requestFor({ action: "multi-method", sourceQuestion: examples[0].normalizedQuestion }, "glm"))).status).toBe(200);
+  });
+
+  it("rejects arbitrary Qwen hosts and distinguishes free quota exhaustion from an invalid key", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ error: { code: "AllocationQuota.FreeTierOnly" } }, { status: 403 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const makeRequest = (workspace: string) => new NextRequest("http://localhost/api/tutor", {
+      method: "POST", headers: { Authorization: "Bearer user-fixture-key", "X-MathLab-Provider": "qwen", "X-MathLab-Qwen-Workspace": workspace },
+      body: JSON.stringify({ action: "multi-method", sourceQuestion: examples[0].normalizedQuestion }),
+    });
+    expect((await POST(makeRequest("llm-a.example.com/path"))).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+    const response = await POST(makeRequest("llm-demo123"));
+    expect(response.status).toBe(402);
+    expect((await payloadOf(response)).code).toBe("free_quota_exhausted");
+    expect(fetchMock.mock.calls[0][0]).toBe("https://llm-demo123.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions");
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body).toMatchObject({ model: "qwen3.8-flash", enable_thinking: false, response_format: { type: "json_object" } });
+    expect(body.thinking).toBeUndefined();
+  });
+  it("routes Kimi requests and retries using the supported reasoning and token parameters", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(upstream("bad JSON")).mockResolvedValueOnce(upstream(exampleMethods(examples[0].id)));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "multi-method", sourceQuestion: examples[0].normalizedQuestion }, "kimi"));
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [url, init] of fetchMock.mock.calls) {
+      expect(url).toBe("https://api.moonshot.cn/v1/chat/completions");
+      expect(init.headers.Authorization).toBe("Bearer sk-test-only");
+      const body = JSON.parse(init.body);
+      expect(body).toMatchObject({ model: "kimi-k3.1-pro", reasoning_effort: "low", max_completion_tokens: 6000 });
+      expect(body.thinking).toBeUndefined();
+      expect(body.messages.some((message: { role: string }) => message.role === "assistant")).toBe(false);
+    }
+  });
+
+  it("rejects an unknown provider before calling an upstream service", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "solve", question: "x+1=0" }, "constructor"));
+    expect(response.status).toBe(400);
+    expect((await payloadOf(response)).code).toBe("invalid_provider");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("repairs invalid formulas embedded in explanation text", async () => {
     const valid = exampleMethods(examples[0].id)!;
     const invalid = structuredClone(valid);
@@ -121,6 +211,20 @@ describe("POST /api/tutor", () => {
     const formatExample = JSON.parse(/例如 (\{.*\})。不要/.exec(systemPrompt)![1]);
     expect(formatExample.formulas[0]).toBe(String.raw`\frac{1}{2}`);
     expect(formatExample.explanation).toContain(String.raw`\(x^2=1\)`);
+  });
+
+  it("corrects a linear-algebra question mislabeled by the model", async () => {
+    const question = "计算行列式的值，判断二次型是否存在正交变换。";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(upstream({ ...completeAssessment, normalizedQuestion: question, recommendedMode: "concise", visualizationUseful: false }))
+      .mockResolvedValueOnce(upstream({ ...examples[0], normalizedQuestion: question, subject: "高等数学" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "solve", question, mode: "concise" }));
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { data: { subject: string } };
+    expect(payload.data.subject).toBe("线性代数");
+    const prompt = JSON.parse(fetchMock.mock.calls[1][1].body).messages[0].content;
+    expect(prompt).toContain("科目依据题目实际考查的任务选择");
   });
 
   it("freezes invented sliders in an otherwise useful static graph", async () => {

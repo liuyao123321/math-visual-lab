@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { TutorNavigation } from "@/components/tutor-navigation";
 
 const navItems = [
-  { href: "/knowledge", label: "课程知识检索" },
+  { href: "/knowledge", label: "数学知识库" },
   { href: "/mistakes", label: "错题集" },
   { href: "/report", label: "学习报告" },
   { href: "/practice", label: "专项模拟" },

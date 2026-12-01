@@ -1,0 +1,27 @@
+.question-math-field {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  min-height: 5rem;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--foreground);
+  font-size: 1.25rem;
+  --caret-color: var(--primary);
+  --selection-background-color: var(--accent);
+  --selection-color: var(--accent-foreground);
+  --placeholder-color: var(--muted-foreground);
+  --box-placeholder-color: color-mix(in srgb, var(--primary) 14%, var(--background));
+  --box-placeholder-pressed-color: var(--accent);
+}
+
+.question-math-field::part(menu-toggle) { display: none; }
+.math-symbol-key .math-formula--inline { overflow: visible; }
+.math-symbol-key .katex { font-size: 0.9em; }
+
+@media (min-width: 1100px) {
+  .solve-layout:has(.question-math-editor) {
+    grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+  }
+}

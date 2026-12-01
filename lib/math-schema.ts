@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { practiceVariantSourceSchema } from "./practice-training";
 import { textbookIdsSchema } from "./textbooks";
 import { confirmedWorkSchema, handwritingEvaluationSchema } from "./handwriting-schema";
 import { handwritingSessionSchema } from "./handwriting-session";
-import { ragSnapshotSchema, stepKnowledgeSchema, personalExcerptsSchema } from "./rag/schema";
+import { ragSnapshotSchema, stepKnowledgeSchema, personalTutorExcerptsSchema } from "./rag/schema";
+export { practiceResultSchema, paperSchema, type PracticeResult, type PracticePaper } from "./practice-schema";
 
 export const explanationModeSchema = z.enum(["concise", "detailed", "visual"]);
 export type ExplanationMode = z.infer<typeof explanationModeSchema>;
@@ -206,15 +208,6 @@ export const explainResultSchema = z.object({
 });
 export type ExplainResult = z.infer<typeof explainResultSchema>;
 
-export const practiceResultSchema = z.object({
-  question: z.string().min(1).max(1200),
-  hint: z.string().min(1).max(700),
-  answerLatex: z.string().min(1).max(700),
-  topics: z.array(z.string().min(1).max(40)).min(1).max(8),
-  difficulty: z.enum(["基础", "中等", "进阶"]),
-});
-export type PracticeResult = z.infer<typeof practiceResultSchema>;
-
 export const multiMethodSchema = z.object({
   methods: z.array(z.object({
     name: z.string().min(1).max(80),
@@ -226,16 +219,6 @@ export const multiMethodSchema = z.object({
   comparison: z.string().min(1).max(1200),
 });
 export type MultiMethodResult = z.infer<typeof multiMethodSchema>;
-export const paperSchema = z.object({
-  title: z.string().min(1).max(100),
-  rationale: z.string().min(1).max(1000),
-  questions: z.array(practiceResultSchema.extend({ id: z.string().min(1).max(80), expectedConcepts: z.array(z.string().min(1).max(100)).min(1).max(6) })).min(3).max(8),
-}).superRefine((paper, context) => {
-  if (new Set(paper.questions.map((question) => question.id)).size !== paper.questions.length) {
-    context.addIssue({ code: "custom", path: ["questions"], message: "题目 ID 不能重复" });
-  }
-});
-export type PracticePaper = z.infer<typeof paperSchema>;
 export const materialAnalysisSchema = z.object({
   title: z.string().min(1).max(100),
   summary: z.string().min(1).max(1200),
@@ -270,19 +253,20 @@ const imageDataUrlSchema = z.string()
 
 export const tutorRequestSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("photo-tutor"), question: z.string().trim().max(2000).default(""), imageDataUrl: imageDataUrlSchema,
-    mode: explanationSelectionSchema.default("auto"), ragEnabled: z.boolean().optional(), textbookIds: textbookIdsSchema.optional(), personalExcerpts: personalExcerptsSchema.optional(), learningContext: learningContextSummarySchema.optional() }),
+    mode: explanationSelectionSchema.default("auto"), ragEnabled: z.boolean().optional(), textbookIds: textbookIdsSchema.optional(), personalExcerpts: personalTutorExcerptsSchema.optional(), learningContext: learningContextSummarySchema.optional() }),
   z.object({ action: z.literal("recognize-work"), question: z.string().max(2000).default(""), imageDataUrl: imageDataUrlSchema }),
   z.object({ action: z.literal("evaluate-work"), ...confirmedWorkSchema.shape, learningContext: learningContextSummarySchema.optional() }),
   z.object({ action: z.literal("work-hint"), ...confirmedWorkSchema.shape, evaluation: handwritingEvaluationSchema,
     level: z.union([z.literal(1), z.literal(2), z.literal(3)]), perspective: z.enum(["next", "alternative"]), learningContext: learningContextSummarySchema.optional() }),
-  z.object({ action: z.literal("multi-method"), sourceQuestion: z.string().trim().min(3).max(2000), learningContext: learningContextSummarySchema.optional() }),
+  z.object({ action: z.literal("multi-method"), sourceQuestion: z.string().trim().min(3).max(2000), originalApproach: z.string().max(4000).optional(), learningContext: learningContextSummarySchema.optional() }),
   z.object({ action: z.literal("generate-paper"), sources: z.array(z.object({ question: z.string().min(3).max(2000), topics: z.array(z.string().min(1).max(40)).min(1).max(8), errorReason: z.string().max(300) })).min(1).max(5), count: z.number().int().min(3).max(8), learningContext: learningContextSummarySchema.optional() }),
+  z.object({ action: z.literal("practice-variants"), sources: practiceVariantSourceSchema.array().min(1).max(8) }),
   z.object({ action: z.literal("analyze-material"), text: z.string().trim().min(10).max(20000), images: z.array(imageDataUrlSchema).max(5).optional(), learningContext: learningContextSummarySchema.optional() }),
   z.object({
     action: z.literal("solve"),
     ragEnabled: z.boolean().optional(),
     textbookIds: textbookIdsSchema.optional(),
-    personalExcerpts: personalExcerptsSchema.optional(),
+    personalExcerpts: personalTutorExcerptsSchema.optional(),
     question: z.string().trim().max(2000),
     mode: explanationSelectionSchema.default("auto"),
     imageDataUrl: imageDataUrlSchema.optional(),
@@ -316,6 +300,7 @@ export const tutorRequestSchema = z.discriminatedUnion("action", [
     sourceQuestion: z.string().trim().min(3).max(2000),
     check: understandingCheckSchema,
     answer: z.string().trim().min(1).max(1200),
+    referenceAnswerLatex: z.string().trim().min(1).max(700).optional(),
     learningContext: learningContextSummarySchema.optional(),
   }),
 ]).superRefine((value, context) => {

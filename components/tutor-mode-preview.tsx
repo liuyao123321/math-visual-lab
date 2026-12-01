@@ -51,8 +51,8 @@ export function TutorModePreview({ mode }: { mode: ExplanationMode }) {
   useEffect(() => { timeline.current?.paused(paused); }, [paused]);
 
   return <section ref={root} className="tutor-preview" aria-label={`${item.label}演示`} data-preview-mode={mode} data-reduced-motion={reduced ? "true" : "false"}>
-    <div className="tutor-preview-heading"><span>{item.label}</span><span className="tutor-preview-demo-note">交互示意</span></div>
-    <div className="tutor-preview-question"><span>求零点与顶点</span><MathFormula value={String.raw`f(x)=x^2-4x+3`} block={false} /></div>
+    <div className="tutor-preview-heading">{item.label}</div>
+    <a href={`/solve?example=example-quadratic&mode=${mode}`} aria-label={`用${item.label}查看例题：求 f(x)=x²−4x+3 的零点与顶点`} className="tutor-preview-question rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"><span>求零点与顶点</span><MathFormula value={String.raw`f(x)=x^2-4x+3`} block={false} /></a>
     <div className="tutor-preview-scene" data-preview-scene key={mode}>
       {mode === "concise" && <div className="tutor-preview-concise">
         <p data-preview-line>因式分解，直接求零点。</p>
@@ -79,7 +79,7 @@ export function TutorModePreview({ mode }: { mode: ExplanationMode }) {
         <p data-preview-answer className="tutor-preview-graph-note">与 x 轴交于 1、3，最低点是 (2, −1)。</p>
       </div>}
     </div>
-    <div className="tutor-preview-footer"><span>{reduced ? "按系统偏好显示静态演示" : "固定示例，不调用 AI"}</span>{!reduced && <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? "播放答疑方式演示" : "暂停答疑方式演示"}>{paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}</button>}</div>
+    <div className="tutor-preview-footer">{reduced ? <span>按系统偏好显示静态演示</span> : <button type="button" className="ml-auto" onClick={() => setPaused(!paused)} aria-label={paused ? "播放答疑方式演示" : "暂停答疑方式演示"}>{paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}</button>}</div>
     <div className="tutor-preview-progress" aria-hidden="true"><span data-preview-progress /></div>
   </section>;
 }

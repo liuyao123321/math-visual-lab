@@ -1,0 +1,52 @@
+.home-page { position: relative; isolation: isolate; }
+.home-formula-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  color: var(--home-note);
+  background: var(--background);
+}
+.home-formula-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* Quiet space behind the headline; clearer rings at the page edges. */
+  background: radial-gradient(ellipse at 50% 40%, var(--background) 0%, color-mix(in srgb, var(--background) 85%, transparent) 28%, transparent 67%);
+}
+.home-formula-field {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: max(118vw, 1050px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.home-formula-vortex {
+  display: block;
+  height: auto;
+  opacity: .27;
+  fill: currentColor;
+  font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+  font-size: 17px;
+  font-weight: 400;
+}
+.formula-ring-accent { color: var(--home-pencil); }
+.formula-orbit-guide { fill: none; stroke: currentColor; stroke-width: .65; stroke-dasharray: 1 10; opacity: .45; }
+.dark .home-formula-vortex { opacity: .24; }
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero [data-home-line] { animation: home-hero-appear .6s ease-out both; }
+  .home-hero [data-home-line] + [data-home-line] { animation-delay: .09s; }
+  .home-hero [data-home-action] { animation: home-hero-appear .5s .17s ease-out both; }
+}
+@keyframes home-hero-appear {
+  from { opacity: 0; transform: translateY(.65rem); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 639px) {
+  .home-formula-background::after { background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--background) 90%, transparent) 10%, transparent 75%); }
+  .home-formula-field { width: 900px; top: 36%; }
+  .home-formula-vortex, .dark .home-formula-vortex { opacity: .22; }
+}

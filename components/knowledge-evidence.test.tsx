@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { KnowledgeEvidence, StepKnowledgeEvidence } from "./knowledge-evidence";
 import { ragSnapshotSchema, type RagSnapshot } from "@/lib/rag/schema";
+
+afterEach(cleanup);
 
 const snapshot: RagSnapshot = {
   version: 1, knowledgeBaseVersion: "test-only", status: "matched", retrievalMode: "text", vectorStatus: "unavailable",
@@ -12,13 +14,23 @@ const snapshot: RagSnapshot = {
 };
 
 describe("knowledge evidence presentation", () => {
-  it("distinguishes actual references from retrieved candidates and does not imply teacher approval", () => {
-    render(<KnowledgeEvidence rag={snapshot} />);
-    expect(screen.getByText("解析已引用")).toBeInTheDocument();
+  it("shows cited content and its source link without provenance footnotes", () => {
+    const unused = { ...snapshot.cards[0], id: "TEST-2", title: "未引用的资料" };
+    render(<KnowledgeEvidence rag={{ ...snapshot, cards: [...snapshot.cards, unused] }} />);
+    expect(screen.queryByText("未引用的资料")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("测试知识卡"));
-    expect(screen.getByText(/待团队及教师复核/)).toBeInTheDocument();
+    expect(screen.getByText("这是测试资料。")).toBeVisible();
     expect(screen.getByRole("link").getAttribute("href")).toContain("openstax.org");
-    expect(screen.getByText(/不代表数学结论已经证明/)).toBeInTheDocument();
+    expect(screen.queryByText(/已使用文本检索|待团队及教师复核|查看检索信息/)).not.toBeInTheDocument();
+  });
+  it("omits the evidence panel in answers without citations and keeps preview results", () => {
+    const noCitations = { ...snapshot, status: "not_used" as const, usedKnowledgeIds: [],
+      message: "已检索到候选资料，但本次解析未引用；请按通用AI解析核对。" };
+    const { rerender } = render(<KnowledgeEvidence rag={noCitations} />);
+    expect(screen.queryByRole("region", { name: "课程知识依据" })).not.toBeInTheDocument();
+    rerender(<KnowledgeEvidence rag={noCitations} preview />);
+    expect(screen.getByText("测试知识卡")).toBeVisible();
+    expect(screen.queryByText(noCitations.message)).not.toBeInTheDocument();
   });
   it("shows unknown conditions as unknown rather than verified", () => {
     render(<StepKnowledgeEvidence rag={snapshot} step={{ id: "s1", title: "对比", explanation: "解释", formulas: [], basis: "", visualLayerIds: [], knowledgeIds: ["TEST-1"], citationPurpose: "contrast", conditionChecks: [{ knowledgeId: "TEST-1", conditionId: "c1", status: "unknown", evidence: "题干没有说明" }] }} />);

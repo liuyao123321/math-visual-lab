@@ -193,7 +193,7 @@ export function HandwritingWorkspace({ initialRecord, embedded = false, onUseQue
         {photo && <div className="space-y-3 rounded-xl border p-3">
           <img src={photo.dataUrl} alt="待核对的手写解答" className="max-h-64 w-full object-contain" />
           <p className="break-all text-sm">{photo.name}</p>
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={photoConsent} onChange={(e) => setPhotoConsent(e.target.checked)} />我同意将这张图片发送给已配置的 DeepSeek 服务进行识别；图片处理会产生模型调用费用。</label>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={photoConsent} onChange={(e) => setPhotoConsent(e.target.checked)} />我同意将这张图片发送给设置中选定的 AI 服务进行识别。费用以该服务的计价为准。</label>
           <div className="flex flex-wrap gap-2"><Button disabled={!photoConsent || !!busy} onClick={recognize}>识别笔迹（不评价）</Button><Button variant="outline" onClick={() => { cancel(); setPhoto(null); setPhotoConsent(false); commit({ ...current.current, hadPhoto: false, pending: false }); }}>移除本次图片</Button></div>
         </div>}</>}
         {doc.recognition && <details className="rounded-xl border p-3 text-sm" open={doc.recognition.status !== "recognized"}>

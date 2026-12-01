@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SolveWorkspace } from "@/components/solve-workspace";
 import { examples } from "@/lib/examples";
+import { exampleMethods } from "@/lib/alternative-methods";
 import { defaultSettings } from "@/lib/storage";
 import { useMathLabStore } from "@/lib/store";
 import { saveSolveHandoff, savePhotoHandoff } from "@/lib/solve-handoff";
@@ -12,6 +13,10 @@ import { readSolveSession, SOLVE_SESSION_KEY } from "@/lib/solve-session";
 import { questionAssessmentSchema } from "@/lib/math-schema";
 import * as photoInput from "@/lib/question-photo";
 import { TUTOR_MODE_EVENT } from "@/lib/tutor-navigation";
+import { readPracticeHistory } from "@/lib/practice-basis";
+import { TutorError } from "@/lib/tutor-client";
+import { questionSolveHref } from "@/lib/solve-links";
+import { mistakeFixture } from "@/testdata/mistake-view";
 
 const testState = vi.hoisted(() => ({
   params: {} as Record<string, string>,
@@ -31,6 +36,18 @@ const clarificationResult = {
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => ({ get: (key: string) => testState.params[key] ?? null }) }));
 vi.mock("@/components/math-plot", () => ({ MathPlot: () => <div data-testid="math-plot" /> }));
+vi.mock("mathlive", () => {
+  class MathfieldElement extends HTMLElement {
+    value = "";
+    position = 0;
+    lastOffset = 0;
+    setValue(value: string) { this.value = value; }
+    executeCommand() { return true; }
+    insert(template: string) { this.dataset.template = template; }
+  }
+  if (!customElements.get("math-field")) customElements.define("math-field", MathfieldElement);
+  return { MathfieldElement };
+});
 vi.mock("@/lib/tutor-client", () => ({
   TutorError: class TutorError extends Error {
     constructor(message: string, public code: string) { super(message); }
@@ -39,6 +56,30 @@ vi.mock("@/lib/tutor-client", () => ({
 }));
 
 describe("SolveWorkspace tutoring flow", () => {
+  it("opens the pasted three-dimensional example without calling an AI service", async () => {
+    const example = examples.find(({ id }) => id === "example-triple-integral")!;
+    testState.params = { mode: "visual" };
+    render(<SolveWorkspace />);
+    fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: example.normalizedQuestion } });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    expect(await screen.findByText("已打开内置示例解析，无需 API 密钥。")).toBeInTheDocument();
+    expect(screen.getAllByTestId("math-plot").length).toBeGreaterThan(0);
+    expect(testState.callTutor).not.toHaveBeenCalled();
+  });
+
+  it("shows that an unconfigured free service has stopped, while preserving a custom question", async () => {
+    const question = "求平面 x+y+z=2 与坐标平面围成的体积。";
+    testState.callTutor.mockRejectedValue(new TutorError("本站免费答疑尚未配置。", "missing_key"));
+    render(<SolveWorkspace />);
+    const input = screen.getByLabelText("数学题目");
+    fireEvent.change(input, { target: { value: question } });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    expect(await screen.findByText("本次解析未完成")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("本站免费答疑尚未配置。");
+    expect(input).toHaveValue(question);
+    expect(testState.callTutor).toHaveBeenCalledTimes(1);
+  });
+
   it("gives offline modes distinct content and restores the selected teaching style", async () => {
     testState.params = { example: examples[0].id, mode: "concise" };
     const page = render(<SolveWorkspace />);
@@ -60,7 +101,7 @@ describe("SolveWorkspace tutoring flow", () => {
       .mockImplementationOnce(() => new Promise((resolve) => { second = resolve; }));
     try {
       render(<SolveWorkspace />);
-      const input = screen.getByLabelText("拍照或选择数学题图片");
+      const input = screen.getByLabelText("相册 / 选择图片");
       fireEvent.change(input, { target: { files: [new File(["first"], "first.png", { type: "image/png" })] } });
       expect(screen.getByRole("button", { name: "正在读取图片…" })).toBeDisabled();
       fireEvent.change(input, { target: { files: [new File(["second"], "second.png", { type: "image/png" })] } });
@@ -74,23 +115,32 @@ describe("SolveWorkspace tutoring flow", () => {
       expect(testState.callTutor).not.toHaveBeenCalled();
     } finally { read.mockRestore(); }
   });
-  it("keeps separate feedback at every step and restores it after navigation", async () => {
+  it("shows one feedback panel at the bottom and restores the selected step's feedback after navigation", async () => {
     useMathLabStore.setState({ settings: { ...defaultSettings, learnerProfile: { ...defaultSettings.learnerProfile, tutoringStyle: "complete" } } });
     testState.callTutor.mockResolvedValue({ title: "只针对第二步", explanation: "补上4再减去4，数值保持不变。", formulas: [], analogy: "", checkQuestion: "" });
     const page = render(<SolveWorkspace />);
+    const panel = screen.getByRole("region", { name: "专属讲解" });
+    const collection = screen.getByRole("region", { name: "练习与收藏" });
+    expect(collection.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(panel).getAllByRole("button", { name: "根据反馈生成专属讲解" })).toHaveLength(1);
+    const pickStep = (index: number) => fireEvent.change(screen.getByLabelText("选择要追问的步骤"), { target: { value: String(index) } });
     const first = screen.getByLabelText(`关于“${examples[0].steps[0].title}”的困惑`);
-    const second = screen.getByLabelText(`关于“${examples[0].steps[1].title}”的困惑`);
     fireEvent.change(first, { target: { value: "第一步的问题" } });
+    pickStep(1);
+    const second = screen.getByLabelText(`关于“${examples[0].steps[1].title}”的困惑`);
     fireEvent.change(second, { target: { value: "第二步的问题" } });
     const article = screen.getByRole("article", { name: `第2步：${examples[0].steps[1].title}` });
-    fireEvent.click(within(article).getByRole("button", { name: "换种讲法" }));
+    expect(within(article).queryByRole("button", { name: "换种讲法" })).not.toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "换种讲法" }));
     await screen.findByText("只针对第二步");
     expect(within(screen.getByRole("article", { name: `第1步：${examples[0].steps[0].title}` })).queryByText("只针对第二步")).not.toBeInTheDocument();
     expect(testState.callTutor).toHaveBeenCalledWith(expect.objectContaining({ step: examples[0].steps[1], reason: "第二步的问题" }), expect.anything());
     page.unmount(); render(<SolveWorkspace />);
-    expect(screen.getByLabelText(`关于“${examples[0].steps[0].title}”的困惑`)).toHaveValue("第一步的问题");
     expect(screen.getByLabelText(`关于“${examples[0].steps[1].title}”的困惑`)).toHaveValue("第二步的问题");
     expect(screen.getAllByText("只针对第二步")).toHaveLength(1);
+    pickStep(0);
+    expect(screen.getByLabelText(`关于“${examples[0].steps[0].title}”的困惑`)).toHaveValue("第一步的问题");
+    expect(screen.queryByText("只针对第二步")).not.toBeInTheDocument();
     expect(testState.callTutor).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "简单例子" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "概念对比" })).not.toBeInTheDocument();
@@ -100,20 +150,111 @@ describe("SolveWorkspace tutoring flow", () => {
     expect(screen.queryByRole("tab", { name: "手写过程辅导" })).not.toBeInTheDocument();
     expect(screen.queryByRole("tablist", { name: "回答方式" })).not.toBeInTheDocument();
     expect(screen.queryByText("检索教材依据")).not.toBeInTheDocument();
-    expect(screen.getByText(/按“课程知识检索”中选择的教材检索/)).toBeInTheDocument();
     expect(screen.getByLabelText("数学题目")).toBeInTheDocument();
     expect(testState.callTutor).not.toHaveBeenCalled();
     expect(screen.queryByText("离线演示题")).not.toBeInTheDocument();
-    expect(screen.getByText("图片说明").closest("details")).not.toHaveAttribute("open");
     expect(screen.queryByText(/AI 自动区分题目和你的解题过程/)).not.toBeInTheDocument();
+  });
+
+  it("preserves the prose around a visually edited formula and submits the composed question", async () => {
+    testState.callTutor.mockResolvedValue(examples[0]);
+    render(<SolveWorkspace />);
+    const question = screen.getByLabelText<HTMLTextAreaElement>("数学题目");
+    fireEvent.change(question, { target: { value: "化简 x+1 后说明理由" } });
+    question.setSelectionRange(3, 6);
+    fireEvent.click(screen.getByRole("button", { name: "数学输入" }));
+    const formula = await screen.findByLabelText<HTMLElement & { value: string }>("数学公式");
+    expect(formula.value).toBe("x+1");
+    fireEvent.click(screen.getByRole("button", { name: "代数" }));
+    fireEvent.click(screen.getByRole("button", { name: "分式" }));
+    expect(formula).toHaveAttribute("data-template", "\\frac{#0}{#?}");
+    formula.value = "\\frac{x+1}{\\sqrt{2}}";
+    fireEvent.input(formula);
+    const entered = "化简 \\(\\frac{x+1}{\\sqrt{2}}\\) 后说明理由";
+    fireEvent.click(screen.getByRole("button", { name: "自然语言" }));
+    expect(question).toHaveValue(entered);
+    const preview = screen.getByRole("region", { name: "题目公式预览" });
+    expect(preview.querySelector(".katex")).toBeInTheDocument();
+    expect(preview.querySelector("[data-formula-error]")).toBeNull();
+    fireEvent.keyDown(question, { key: "Enter", ctrlKey: true });
+    await waitFor(() => expect(testState.callTutor).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "solve", question: entered }), expect.anything(),
+    ));
+  });
+
+  it("keeps unfinished formula slots in the draft and blocks button and shortcut submission", async () => {
+    render(<SolveWorkspace />);
+    const question = screen.getByLabelText<HTMLTextAreaElement>("数学题目");
+    fireEvent.change(question, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "数学输入" }));
+    const formula = await screen.findByLabelText<HTMLElement & { value: string }>("数学公式");
+    fireEvent.click(screen.getByRole("button", { name: "微积分" }));
+    fireEvent.click(screen.getByRole("button", { name: "定积分" }));
+    expect(formula).toHaveAttribute("data-template", "\\int_{#0}^{#?} #?\\,\\mathrm{d}#?");
+    formula.value = "\\int_{0}^{\\placeholder{}}x\\,\\mathrm{d}x";
+    fireEvent.input(formula);
+    expect(screen.getByRole("button", { name: "开始解析" })).toBeDisabled();
+    fireEvent.keyDown(formula, { key: "Enter", ctrlKey: true });
+    expect(testState.callTutor).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "自然语言" }));
+    expect(question).toHaveValue("\\(\\int_{0}^{\\placeholder{}}x\\,\\mathrm{d}x\\)");
+  });
+
+  it("provides editable bounds, domains and coefficient slots for advanced integrals", async () => {
+    render(<SolveWorkspace />);
+    fireEvent.click(screen.getByRole("button", { name: "数学输入" }));
+    const formula = await screen.findByLabelText("数学公式");
+    fireEvent.click(screen.getByRole("button", { name: "微积分" }));
+    const templates = [
+      ["二重积分", "\\iint_{#0} #?\\,\\mathrm{d}x\\,\\mathrm{d}y"],
+      ["三重积分", "\\iiint_{#0} #?\\,\\mathrm{d}x\\,\\mathrm{d}y\\,\\mathrm{d}z"],
+      ["二重积分（累次）", "\\int_{#0}^{#?}\\int_{#?}^{#?} #?\\,\\mathrm{d}#?\\,\\mathrm{d}#?"],
+      ["三重积分（累次）", "\\int_{#0}^{#?}\\int_{#?}^{#?}\\int_{#?}^{#?} #?\\,\\mathrm{d}#?\\,\\mathrm{d}#?\\,\\mathrm{d}#?"],
+      ["第二型曲线积分（平面）", "\\int_{#0} \\left(#?\\,\\mathrm{d}x + #?\\,\\mathrm{d}y\\right)"],
+      ["第二型曲线积分（空间）", "\\int_{#0} \\left(#?\\,\\mathrm{d}x + #?\\,\\mathrm{d}y + #?\\,\\mathrm{d}z\\right)"],
+      ["第二型曲面积分", "\\iint_{#0} \\left(#?\\,\\mathrm{d}y\\,\\mathrm{d}z + #?\\,\\mathrm{d}z\\,\\mathrm{d}x + #?\\,\\mathrm{d}x\\,\\mathrm{d}y\\right)"],
+    ];
+    for (const [name, template] of templates) {
+      const key = screen.getByRole("button", { name });
+      expect(key.querySelector(".katex")).toBeInTheDocument();
+      fireEvent.click(key);
+      expect(formula).toHaveAttribute("data-template", template);
+    }
   });
 
   const photoWork = { kind: "student_work" as const, reason: "题目下方有学生计算步骤", recognition: recognition as HandwritingRecognition };
   async function uploadPhoto() {
-    fireEvent.change(screen.getByLabelText("拍照或选择数学题图片"), { target: { files: [new File(["photo"], "回归测试.png", { type: "image/png" })] } });
+    fireEvent.change(screen.getByLabelText("相册 / 选择图片"), { target: { files: [new File(["photo"], "回归测试.png", { type: "image/png" })] } });
     await screen.findByAltText("待识别题目预览");
     fireEvent.click(screen.getByRole("button", { name: "识别并解析" }));
   }
+
+  it("opens separate album and camera inputs and sends only the applied crop", async () => {
+    const cropped = { dataUrl: "data:image/jpeg;base64,Y3JvcA==", size: 4 };
+    const crop = vi.spyOn(photoInput, "cropQuestionPhoto").mockResolvedValue(cropped);
+    testState.callTutor.mockResolvedValue({ kind: "solution", solution: examples[0] });
+    try {
+      render(<SolveWorkspace />);
+      const album = screen.getByLabelText("相册 / 选择图片");
+      const camera = screen.getByLabelText("拍照");
+      expect(album).toHaveAttribute("type", "file");
+      expect(camera).toHaveAttribute("type", "file");
+      expect(album).not.toHaveAttribute("capture");
+      expect(camera).toHaveAttribute("capture", "environment");
+      fireEvent.change(album, { target: { files: [new File(["original"], "sample.png", { type: "image/png" })] } });
+      const preview = await screen.findByAltText("待识别题目预览");
+      fireEvent.click(screen.getByRole("button", { name: "框选题目" }));
+      const dialog = screen.getByRole("dialog", { name: "框选题目范围" });
+      fireEvent.click(within(dialog).getByText("精确调整边界"));
+      fireEvent.change(within(dialog).getByRole("slider", { name: "左边界" }), { target: { value: "25" } });
+      fireEvent.click(within(dialog).getByRole("button", { name: "应用框选" }));
+      await waitFor(() => expect(preview).toHaveAttribute("src", cropped.dataUrl));
+      expect(crop).toHaveBeenCalledWith(expect.stringMatching(/^data:image\/png/), { left: 0.25, top: 0, right: 1, bottom: 1 });
+      expect(testState.callTutor).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "识别并解析" }));
+      await waitFor(() => expect(testState.callTutor).toHaveBeenCalledWith(expect.objectContaining({ action: "photo-tutor", imageDataUrl: cropped.dataUrl }), expect.anything()));
+    } finally { crop.mockRestore(); }
+  });
 
   it("automatically enters process review after photo submission, preserving wrong work without revealing an answer", async () => {
     testState.callTutor.mockResolvedValue(photoWork);
@@ -137,6 +278,7 @@ describe("SolveWorkspace tutoring flow", () => {
     testState.callTutor.mockResolvedValue({ kind: "solution", solution: examples[1] });
     render(<SolveWorkspace />); await uploadPhoto();
     await waitFor(() => expect(useMathLabStore.getState().currentSolution?.id).toBe(examples[1].id));
+    expect(readPracticeHistory()[0]).toEqual({ subject: examples[1].subject, questionType: examples[1].questionType, topics: examples[1].topics, question: examples[1].normalizedQuestion });
     expect(screen.queryByLabelText("手写题目")).not.toBeInTheDocument();
     expect(screen.queryByAltText("待识别题目预览")).not.toBeInTheDocument();
     expect(testState.callTutor).toHaveBeenCalledTimes(1);
@@ -216,6 +358,7 @@ describe("SolveWorkspace tutoring flow", () => {
   afterEach(() => cleanup());
 
   beforeEach(() => {
+    window.history.replaceState(null, "", "/solve");
     localStorage.clear();
     sessionStorage.clear();
     testState.params = {};
@@ -240,6 +383,30 @@ describe("SolveWorkspace tutoring flow", () => {
     expect(screen.getByTestId("math-plot")).toBeInTheDocument();
   });
 
+  it("loads the complete linked question without auto-submitting, and follows a second fragment", () => {
+    const question = "计算 $\\int_0^1 x\\,dx$。\nA. $\\tfrac12$\nB. $1$";
+    testState.params = { draft: "1" };
+    window.history.replaceState(null, "", questionSolveHref(question));
+    render(<SolveWorkspace />);
+    expect(screen.getByLabelText("数学题目")).toHaveValue(question);
+    expect(testState.callTutor).not.toHaveBeenCalled();
+    act(() => {
+      window.history.replaceState(null, "", questionSolveHref("求另一个定积分"));
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(screen.getByLabelText("数学题目")).toHaveValue("求另一个定积分");
+  });
+
+  it("opens an existing mistake and its saved answer without counting a practice", async () => {
+    const mistake = mistakeFixture("test-linked-mistake");
+    useMathLabStore.setState({ mistakes: [mistake] });
+    testState.params = { mistake: mistake.id, view: "1" };
+    render(<SolveWorkspace />);
+    expect(await screen.findByText("解析完成")).toBeInTheDocument();
+    expect(useMathLabStore.getState().mistakes[0].attempts).toBe(mistake.attempts);
+    expect(testState.callTutor).not.toHaveBeenCalled();
+  });
+
   it("shows all steps and the answer in complete mode", () => {
     useMathLabStore.setState({
       settings: { ...defaultSettings, learnerProfile: { ...defaultSettings.learnerProfile, tutoringStyle: "complete" } },
@@ -247,7 +414,51 @@ describe("SolveWorkspace tutoring flow", () => {
     render(<SolveWorkspace />);
     expect(screen.getByText(`已展开 ${examples[0].steps.length}/${examples[0].steps.length} 步`)).toBeInTheDocument();
     expect(screen.getByText("最终答案")).toBeInTheDocument();
-    expect(screen.getByText("理解检查")).toBeInTheDocument();
+    expect(screen.queryByText("理解检查")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "生成理解检查" })).not.toBeInTheDocument();
+  });
+
+  it("switches between two independent worked solutions without mixing steps or feedback", () => {
+    useMathLabStore.setState({ settings: { ...defaultSettings, learnerProfile: { ...defaultSettings.learnerProfile, tutoringStyle: "complete" } } });
+    const original = examples[0].steps[0];
+    const alternate = exampleMethods(examples[0].id)!.methods[1];
+    render(<SolveWorkspace />);
+    const first = screen.getByRole("tab", { name: "解法一" });
+    const second = screen.getByRole("tab", { name: "解法二" });
+    expect(first).toHaveAttribute("aria-selected", "true");
+    fireEvent.change(screen.getByLabelText(`关于“${original.title}”的困惑`), { target: { value: "原解法的疑问" } });
+
+    fireEvent.mouseDown(second, { button: 0 });
+    expect(second).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: alternate.steps[0].title })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: original.title })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("region", { name: "专属讲解" })).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText(`关于“${alternate.steps[0].title}”的困惑`), { target: { value: "备用解法的疑问" } });
+    fireEvent.mouseDown(first, { button: 0 });
+    expect(screen.queryByRole("heading", { name: alternate.steps[0].title })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(`关于“${original.title}”的困惑`)).toHaveValue("原解法的疑问");
+    fireEvent.mouseDown(second, { button: 0 });
+    expect(screen.getByLabelText(`关于“${alternate.steps[0].title}”的困惑`)).toHaveValue("备用解法的疑问");
+    expect(testState.callTutor).not.toHaveBeenCalled();
+  });
+
+  it("loads the alternate method for a custom solution on demand and can retry a failed request", async () => {
+    useMathLabStore.setState({ settings: { ...defaultSettings, learnerProfile: { ...defaultSettings.learnerProfile, tutoringStyle: "complete" } } });
+    const original = { ...examples[0], id: "custom-method" };
+    const methods = exampleMethods(examples[0].id)!;
+    testState.params = { handoff: saveSolveHandoff(original) };
+    testState.callTutor.mockRejectedValueOnce(new Error("连接中断")).mockResolvedValueOnce(methods);
+    render(<SolveWorkspace />);
+    const second = await screen.findByRole("tab", { name: "解法二" });
+    expect(testState.callTutor).not.toHaveBeenCalled();
+    fireEvent.mouseDown(second, { button: 0 });
+    expect(await screen.findByRole("alert")).toHaveTextContent("连接中断");
+    expect(screen.queryByRole("heading", { name: original.steps[0].title })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+    expect(await screen.findByRole("heading", { name: methods.methods[1].steps[0].title })).toBeVisible();
+    expect(testState.callTutor).toHaveBeenLastCalledWith(expect.objectContaining({
+      action: "multi-method", sourceQuestion: original.normalizedQuestion, originalApproach: expect.stringContaining(original.steps[0].title),
+    }), expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
   it("keeps formulas visible in every revealed step, not just the active step", () => {
@@ -352,7 +563,7 @@ describe("SolveWorkspace tutoring flow", () => {
 
   it("keeps the uploaded image and caption when switching modes without reloading", async () => {
     render(<SolveWorkspace />);
-    fireEvent.change(screen.getByLabelText("拍照或选择数学题图片"), { target: { files: [new File(["test"], "test.png", { type: "image/png" })] } });
+    fireEvent.change(screen.getByLabelText("相册 / 选择图片"), { target: { files: [new File(["test"], "test.png", { type: "image/png" })] } });
     const image = await screen.findByAltText("待识别题目预览");
     fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: "请检查图片中的第二步。" } });
     act(() => { window.dispatchEvent(new CustomEvent(TUTOR_MODE_EVENT, { detail: { mode: "detailed" }, cancelable: true })); });

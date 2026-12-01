@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { AlertTriangle, BrainCircuit, Eye, EyeOff, KeyRound, Moon, RotateCcw, Save, ShieldAlert, Trash2 } from "lucide-react";
+import { BrainCircuit, Eye, EyeOff, KeyRound, Moon, RotateCcw, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import type { ExplanationMode } from "@/lib/math-schema";
 import { explanationPreferenceLabels, learningGoalLabels, selfLevelLabels, subjectLabels, tutoringStyleLabels } from "@/lib/personalization";
-import { getApiKey, setApiKey } from "@/lib/storage";
+import { getApiKey, getQwenWorkspace, getTutorProvider, setApiKey, setQwenWorkspace, setTutorProvider } from "@/lib/storage";
+import { defaultTutorProvider, isQwenWorkspace, isTutorProvider, tutorProviders, type TutorProvider } from "@/lib/tutor-providers";
 import { useMathLabStore } from "@/lib/store";
 
 export function SettingsView() {
@@ -20,16 +21,43 @@ export function SettingsView() {
   const resetLearnerProfile = useMathLabStore((state) => state.resetLearnerProfile);
   const { setTheme } = useTheme();
   const [key, setKeyValue] = useState("");
+  const [workspace, setWorkspace] = useState("");
+  const [workspaceError, setWorkspaceError] = useState(false);
   const [showKey, setShowKey] = useState(false);
+  const [provider, setProvider] = useState<TutorProvider>(defaultTutorProvider);
+  const currentProvider = tutorProviders[provider];
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setKeyValue(getApiKey()), 0);
+    const timer = window.setTimeout(() => {
+      const storedProvider = getTutorProvider();
+      setProvider(storedProvider);
+      setKeyValue(getApiKey(storedProvider));
+      setWorkspace(getQwenWorkspace());
+    }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
   function save() {
-    setApiKey(key);
+    if (provider === "qwen") {
+      if (key.trim() && !isQwenWorkspace(workspace.trim())) {
+        setWorkspaceError(true);
+        return;
+      }
+      setQwenWorkspace(workspace);
+    }
+    setWorkspaceError(false);
+    setApiKey(key, provider);
     toast.success(key.trim() ? "设置已保存" : "密钥已清除");
+  }
+
+  function changeProvider(value: string) {
+    if (!isTutorProvider(value)) return;
+    setTutorProvider(value);
+    setProvider(value);
+    setShowKey(false);
+    setKeyValue(getApiKey(value));
+    setWorkspace(getQwenWorkspace());
+    setWorkspaceError(false);
   }
 
   function changeTheme(value: "light" | "dark" | "system") {
@@ -39,15 +67,27 @@ export function SettingsView() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 lg:px-8">
-      <div><p className="text-sm font-medium text-primary dark:text-primary">个人设置</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">按你的学习方式调整</h1><p className="mt-2 text-sm text-muted-foreground">偏好与密钥只保存在当前浏览器中。</p></div>
+      <div><p className="text-sm font-medium text-primary dark:text-primary">个人设置</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">按你的学习方式调整</h1></div>
 
       <section className="laboratory-panel mt-7 overflow-hidden">
-        <div className="border-b p-6"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary dark:text-primary"><KeyRound className="size-5" /></span><div><h2 className="font-semibold">DeepSeek API 密钥</h2><p className="mt-1 text-sm text-muted-foreground">用于自定义题目、专属讲解和相似练习。</p></div></div></div>
+        <div className="border-b p-6"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary dark:text-primary"><KeyRound className="size-5" /></span><div><h2 className="font-semibold">AI 服务与密钥</h2><p className="mt-1 text-sm text-muted-foreground">用于自定义题目、专属讲解和相似练习。</p></div></div></div>
         <div className="space-y-4 p-6">
-          <label className="block"><span className="mb-2 block text-sm font-medium">API Key</span><div className="flex gap-2"><Input type={showKey ? "text" : "password"} value={key} onChange={(event) => setKeyValue(event.target.value)} placeholder="sk-..." autoComplete="off" aria-describedby="key-warning" /><Button variant="outline" size="icon" onClick={() => setShowKey((value) => !value)} aria-label={showKey ? "隐藏密钥" : "显示密钥"}>{showKey ? <EyeOff /> : <Eye />}</Button></div></label>
-          <div id="key-warning" className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/8 p-4 text-sm leading-6 text-amber-900 dark:text-amber-100"><ShieldAlert className="mt-0.5 size-5 shrink-0" /><p><strong>课程演示用途：</strong>密钥将长期保存在 localStorage，任何能在本页面运行的脚本都可能读取它。请使用低额度、可随时撤销的演示密钥，不要在公共电脑保存。</p></div>
-          <div className="flex flex-col gap-2 sm:flex-row"><Button onClick={save}><Save />保存密钥</Button><Button variant="outline" onClick={() => { setKeyValue(""); setApiKey(""); toast.success("密钥已从浏览器清除"); }}><Trash2 />清除密钥</Button></div>
-          <p className="text-xs text-muted-foreground">请求时密钥只发送到本站服务端代理，再由代理转发给 DeepSeek；不会写入题目、错题记录或应用日志。</p>
+          <label className="block">
+            <span className="mb-2 block text-sm font-medium">AI 服务</span>
+            <Select value={provider} onValueChange={changeProvider}>
+              <SelectTrigger aria-label="AI 服务" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{Object.entries(tutorProviders).map(([id, service]) => <SelectItem key={id} value={id}>{service.label}{id === "glm" ? " · 免费模型" : ""}</SelectItem>)}</SelectContent>
+            </Select>
+          </label>
+          <p className="text-xs text-muted-foreground">当前模型为 {currentProvider.models}。<a href={currentProvider.keyUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">获取 {currentProvider.label} API 密钥</a></p>
+          {provider === "glm" && <p className="text-sm text-muted-foreground">留空使用站点免费额度。也可填写自己的智谱密钥。</p>}
+          {provider === "qwen" && <label className="block">
+            <span className="mb-2 block text-sm font-medium">百炼北京业务空间 ID</span>
+            <Input value={workspace} placeholder="llm-…" autoComplete="off" aria-invalid={workspaceError} onChange={(event) => { setWorkspace(event.target.value); setWorkspaceError(false); }} />
+            {workspaceError && <span role="alert" className="mt-1 block text-sm text-destructive">请填写以 llm- 开头的北京业务空间 ID。</span>}
+          </label>}
+          <label className="block"><span className="mb-2 block text-sm font-medium">{currentProvider.label} API Key</span><div className="flex gap-2"><Input type={showKey ? "text" : "password"} value={key} onChange={(event) => setKeyValue(event.target.value)} autoComplete="off" /><Button variant="outline" size="icon" onClick={() => setShowKey((value) => !value)} aria-label={showKey ? "隐藏密钥" : "显示密钥"}>{showKey ? <EyeOff /> : <Eye />}</Button></div></label>
+          <div className="flex flex-col gap-2 sm:flex-row"><Button onClick={save}><Save />保存密钥</Button><Button variant="outline" onClick={() => { setKeyValue(""); setApiKey("", provider); toast.success("当前服务的密钥已清除"); }}><Trash2 />清除密钥</Button></div>
         </div>
       </section>
 
@@ -76,7 +116,6 @@ export function SettingsView() {
         <div className="flex flex-col gap-3 border-t bg-muted/20 p-6 text-sm sm:flex-row sm:items-center sm:justify-between"><p className="max-w-xl leading-6 text-muted-foreground">开启后，只会发送上面的偏好和最多 3 个薄弱知识点、3 类高频错误及近 7 天练习数量；不会发送姓名、学号、完整错题库或原始照片。</p><Button variant="outline" onClick={() => { resetLearnerProfile(); toast.success("学习偏好已恢复默认值"); }}><RotateCcw />恢复默认偏好</Button></div>
       </section>
 
-      <section className="mt-5 flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><p>AI 生成的数学解析可能出现错误。用于作业或考试复习时，请结合教材、教师讲解或独立计算进行核对。</p></section>
       <section className="laboratory-panel mt-5 p-6"><h2 className="font-semibold">反馈与维护</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">网站记录匿名页面访问和功能使用次数，不自动收集题目、照片、个人教材或密钥。</p><div className="mt-4 flex flex-wrap gap-4"><a className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm text-primary-foreground" href="/feedback">提交问题反馈</a><a className="inline-flex min-h-11 items-center px-2 text-sm text-primary underline underline-offset-4" href="/developer">开发者控制台</a></div></section>
     </main>
   );

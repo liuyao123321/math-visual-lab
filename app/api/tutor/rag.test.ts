@@ -4,6 +4,15 @@ import { NextRequest } from "next/server";
 import { POST } from "./route";
 import { retrieveKnowledge } from "@/lib/rag/retrieve";
 import { examples } from "@/lib/examples";
+import { graphCards, graphQuestion, graphTextbook, testTextbook, testTextbookCard } from "@/testdata/textbook";
+import { ragSnapshotSchema } from "@/lib/rag/schema";
+
+vi.mock("@server-textbook-store", () => ({
+  readServerCards: async (ids?: string[]) => [
+    ...(!ids || ids.includes(testTextbook.id) ? [testTextbookCard] : []),
+    ...(ids?.includes(graphTextbook.id) ? graphCards : []),
+  ],
+}));
 
 vi.mock("@/lib/rag/retrieve", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/rag/retrieve")>();
@@ -13,7 +22,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const question = "导数为零的点一定是极值点吗？";
 const assessment = { classification: "complete", normalizedQuestion: question, message: "条件完整", missingInformation: [], recommendedMode: "detailed", modeReason: "概念辨析", visualizationUseful: false };
 const upstream = (data: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(data) } }] }));
-const request = (enabled = true, textbookIds?: string[]) => new NextRequest("http://localhost/api/tutor", { method: "POST", headers: { Authorization: "Bearer mock-key-only", "Content-Type": "application/json" }, body: JSON.stringify({ action: "solve", question, mode: "auto", ragEnabled: enabled, textbookIds }) });
+const request = (enabled = true, textbookIds?: string[], query = question) => new NextRequest("http://localhost/api/tutor", { method: "POST", headers: { Authorization: "Bearer mock-key-only", "Content-Type": "application/json" }, body: JSON.stringify({ action: "solve", question: query, mode: "auto", ragEnabled: enabled, textbookIds }) });
 async function validAnswer() {
   const snapshot = (await retrieveKnowledge(question)).snapshot;
   const answer = structuredClone(examples[0]);
@@ -26,10 +35,10 @@ describe("RAG generation protocol (mock model, not a quality benchmark)", () => 
   it("keeps the selected textbook scope in ordinary-answer evidence", async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(upstream(assessment)).mockResolvedValueOnce(upstream(await validAnswer()));
     vi.stubGlobal("fetch", fetcher);
-    const response = await POST(request(true, ["openstax-calculus-1"]));
+    const response = await POST(request(true, [testTextbook.id]));
     const payload = await response.json() as { data: import("@/lib/math-schema").SolveResult };
     expect(response.status).toBe(200);
-    expect(payload.data.rag?.textbookIds).toEqual(["openstax-calculus-1"]);
+    expect(payload.data.rag?.textbookIds).toEqual([testTextbook.id]);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
   it("rejects an unknown selected textbook without calling the model", async () => {
@@ -45,7 +54,7 @@ describe("RAG generation protocol (mock model, not a quality benchmark)", () => 
     const payload = await response.json() as { data: import("@/lib/math-schema").SolveResult };
     expect(response.status).toBe(200);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(payload.data.rag?.cards[0].source.url).toContain("openstax.org");
+    expect(payload.data.rag?.cards[0].source).toEqual(testTextbookCard.source);
     expect(payload.data.rag?.usedKnowledgeIds).toHaveLength(1);
     const messages = JSON.parse(fetcher.mock.calls[1][1].body).messages;
     expect(messages[1].content).toContain(payload.data.rag!.cards[0].id);
@@ -72,5 +81,23 @@ describe("RAG generation protocol (mock model, not a quality benchmark)", () => 
     const response = await POST(request(false));
     expect(response.status).toBe(200);
     expect((await response.json() as { data: { rag?: unknown } }).data.rag).toBeUndefined();
+  });
+  it.each([true, false])("passes graph evidence to the solver and records actual citations (cited=%s)", async (cited) => {
+    const answer = structuredClone(examples[0]);
+    const target = graphCards[1];
+    if (cited) answer.steps[0] = { ...answer.steps[0], knowledgeIds: [target.id], citationPurpose: "apply",
+      conditionChecks: [{ knowledgeId: target.id, conditionId: "partition", status: "satisfied", evidence: "按互斥且穷尽的来源分类" }] };
+    const fetcher = vi.fn().mockResolvedValueOnce(upstream({ ...assessment, normalizedQuestion: graphQuestion })).mockResolvedValueOnce(upstream(answer));
+    vi.stubGlobal("fetch", fetcher);
+
+    const response = await POST(request(true, [graphTextbook.id], graphQuestion));
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { data: { rag: unknown } };
+    const snapshot = ragSnapshotSchema.parse(payload.data.rag);
+    expect(snapshot.graphLinks).toContainEqual({ anchorId: graphCards[0].id, cardId: target.id, relation: "justification" });
+    expect(snapshot.status).toBe(cited ? "matched" : "not_used");
+    expect(snapshot.usedKnowledgeIds).toEqual(cited ? [target.id] : []);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetcher.mock.calls[1][1].body).messages[1].content).toContain(JSON.stringify(snapshot.graphLinks));
   });
 });

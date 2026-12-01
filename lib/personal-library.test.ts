@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { savePersonalBook, readPersonalLibrary, PERSONAL_LIBRARY_KEY, removePersonalBook, setPersonalAiConsent, personalChunks, searchPersonalExcerpts, mergePersonalEvidence, emptyPersonalSnapshot } from "./personal-library";
+import { importLocalOcrDraft, savePersonalBook, readPersonalLibrary, PERSONAL_LIBRARY_KEY, removePersonalBook, setPersonalAiConsent, personalChunks, searchPersonalExcerpts, mergePersonalEvidence, emptyPersonalSnapshot } from "./personal-library";
 import { personalBookFixture as book } from "@/testdata/personal-library";
-import { ragSnapshotSchema } from "./rag/schema";
+import { personalTutorExcerptsSchema, ragSnapshotSchema } from "./rag/schema";
 import { citationError } from "./rag/citations";
 import { examples } from "./examples";
 beforeEach(() => localStorage.clear());
@@ -48,6 +48,21 @@ describe("personal PDF library", () => {
     expect(searchPersonalExcerpts("矩阵乘法", [{ ...book, allowAiUse: true }], "all", true)).toHaveLength(1);
     expect(searchPersonalExcerpts("矩阵乘法", [book], "openstax-calculus-1")).toEqual([]);
     expect(searchPersonalExcerpts("完全不相关的量子物理", [book])).toEqual([]);
+  });
+  it("indexes unreviewed OCR by section and page without admitting it to tutor requests", () => {
+    const section = "第六章 · 第二型线积分与面积分";
+    const draft = importLocalOcrDraft({ ...book, ocrDraft: true, pages: [{ pageNumber: 217, section, text: "设空间中的有向曲线为分段光滑曲线，以其参数方程表示各坐标。" }] });
+    const books = readPersonalLibrary().books;
+    const hits = searchPersonalExcerpts("第二型线积分", books, draft.id);
+    const snapshot = mergePersonalEvidence(emptyPersonalSnapshot([draft.id]), "第二型线积分", hits, [draft.id]);
+    expect(ragSnapshotSchema.parse(snapshot).cards[0]).toMatchObject({
+      title: `${section} · PDF第217页`, reviewStatus: "draft",
+      source: { kind: "local_pdf", pageNumber: 217, ocrDraft: true },
+    });
+    expect(searchPersonalExcerpts("第二型线积分", books, draft.id, true)).toEqual([]);
+    expect(personalTutorExcerptsSchema.safeParse(hits).success).toBe(false);
+    expect(() => setPersonalAiConsent(draft.id, true)).toThrow();
+    expect(readPersonalLibrary().books).toEqual([draft]);
   });
   it("preserves page numbers, bounded chunks and user-confirmed provenance outside the public topic gate", () => {
     const chunks = personalChunks({ ...book, pages: [{ pageNumber: 3, text: book.pages[0].text.repeat(35) }] });

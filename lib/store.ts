@@ -6,6 +6,7 @@ import { defaultLearnerProfile, defaultSettings, readMistakes, readSettings, rea
 import { useLearningStore } from "@/lib/learning-store";
 import type { HandwritingSession } from "@/lib/handwriting-session";
 import { trackUsage } from "@/lib/usage-client";
+import { correctSolveSubject } from "@/lib/question-subject";
 
 type AddMistakeInput = {
   solution: SolveResult;
@@ -43,7 +44,8 @@ export const useMathLabStore = create<MathLabState>((set, get) => ({
     set({ mistakes: readMistakes(), settings: readSettings(), understandingAttempts: readUnderstandingAttempts(), hydrated: true });
   },
   setCurrentSolution: (currentSolution) => set({ currentSolution }),
-  addMistake: ({ solution, errorReason, note, handwriting }) => {
+  addMistake: ({ solution: incomingSolution, errorReason, note, handwriting }) => {
+    const solution = correctSolveSubject(incomingSolution);
     const now = new Date().toISOString();
     const record: MistakeRecord = {
       id: crypto.randomUUID(),

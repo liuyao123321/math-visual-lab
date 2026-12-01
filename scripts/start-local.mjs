@@ -16,6 +16,7 @@ const stopPath = path.join(runtimeDir, "stop.json");
 const launcherScript = fileURLToPath(import.meta.url);
 const serverScript = path.join(project, "scripts", "run-framework.mjs");
 const url = "http://localhost:5173/";
+const listenHost = "127.0.0.1";
 const noBrowser = process.argv.includes("--no-browser");
 const token = randomUUID();
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -31,9 +32,9 @@ async function saveState(state) {
   await rename(temporary, statePath);
 }
 
-function probeSite() {
+function probeSiteAt(hostname) {
   return new Promise((resolve) => {
-    const req = request(url, (response) => {
+    const req = request(url, { hostname }, (response) => {
       let body = "";
       response.setEncoding("utf8");
       response.on("data", (chunk) => { body += chunk; if (body.length > 2_000_000) response.destroy(); });
@@ -49,14 +50,24 @@ function probeSite() {
   });
 }
 
-function portOccupied() {
+async function probeSite() {
+  // A separately started dev server may still listen on IPv6.
+  return await probeSiteAt(listenHost) || await probeSiteAt("::1");
+}
+
+function isListening(host) {
   return new Promise((resolve) => {
-    const socket = createConnection({ host: "localhost", port: 5173 });
+    const socket = createConnection({ host, port: 5173 });
     socket.setTimeout(1500);
     socket.once("connect", () => { socket.destroy(); resolve(true); });
     socket.once("error", () => { socket.destroy(); resolve(false); });
     socket.once("timeout", () => { socket.destroy(); resolve(true); });
   });
+}
+
+async function portOccupied() {
+  const listeners = await Promise.all([isListening(listenHost), isListening("::1")]);
+  return listeners.some(Boolean);
 }
 
 function execute(program, args, options = {}) {
@@ -191,7 +202,7 @@ async function main() {
         const output = await open(logPath, "a");
         let child;
         try {
-          child = spawn(process.execPath, [serverScript, "dev", "--hostname", "localhost"], {
+          child = spawn(process.execPath, [serverScript, "dev", "--hostname", listenHost], {
             cwd: project, windowsHide: true, stdio: ["ignore", output.fd, output.fd],
             env: { ...process.env, MATHLAB_LAUNCHER: "1" },
           });

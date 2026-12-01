@@ -9,7 +9,7 @@ afterEach(() => { cleanup(); vi.resetAllMocks(); });
 const explanation = { title: "配方的依据", explanation: "加上再减去同一个数，等式仍成立。", formulas: ["x^2-4x+4=(x-2)^2"], analogy: "", checkQuestion: "为什么还要减去4？" };
 function Panel() {
   const [value, setValue] = useState<StepFeedback>({ reason: "为什么补4？", detail: null });
-  return <StepTutoringPanel step={examples[0].steps[1]} question={examples[0].normalizedQuestion} mode="detailed" learningContext={undefined} value={value} onChange={setValue} onFocus={() => undefined} />;
+  return <StepTutoringPanel step={examples[0].steps[1]} question={examples[0].normalizedQuestion} mode="detailed" learningContext={undefined} value={value} onChange={setValue} />;
 }
 describe("per-step personal tutoring", () => {
   it("offers only three requested choices and sends this exact step and confusion", async () => {

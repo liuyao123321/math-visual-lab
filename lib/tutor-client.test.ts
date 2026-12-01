@@ -1,17 +1,39 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { callTutor } from "@/lib/tutor-client";
-import { setApiKey } from "@/lib/storage";
+import { setApiKey, setTutorProvider } from "@/lib/storage";
 import { examples } from "@/lib/examples";
 import { recognition } from "@/testdata/handwriting";
-import { writeTextbookSelection, availableTextbooks } from "./textbooks";
+import { writeTextbookSelection } from "./textbooks";
 import { savePersonalBook, setPersonalAiConsent } from "./personal-library";
 import { personalBookFixture as personalBook } from "@/testdata/personal-library";
 
 const request = { action: "solve", question: "解方程 x+1=0", mode: "auto" } as const;
-beforeEach(() => { localStorage.clear(); setApiKey("sk-test-only"); });
+beforeEach(() => { localStorage.clear(); setTutorProvider("deepseek"); setApiKey("sk-test-only"); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); localStorage.clear(); });
 
 describe("tutor client error handling", () => {
+  it("uses the selected provider's key and keeps DeepSeek-authorized excerpts with DeepSeek", async () => {
+    savePersonalBook({ ...personalBook, allowAiUse: true });
+    writeTextbookSelection(personalBook.id);
+    setTutorProvider("glm");
+    const fetcher = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ data: examples[0] }))));
+    vi.stubGlobal("fetch", fetcher);
+    const input = { ...request, question: "解释矩阵乘法的维数条件", ragEnabled: true };
+    await callTutor(input);
+    expect(fetcher.mock.calls[0][1].headers).toMatchObject({ "X-MathLab-Provider": "glm" });
+    expect(fetcher.mock.calls[0][1].headers.Authorization).toBeUndefined();
+    setApiKey("glm-test-only");
+    await callTutor(input);
+    const glm = fetcher.mock.calls[1][1];
+    expect(glm.headers).toMatchObject({ Authorization: "Bearer glm-test-only", "X-MathLab-Provider": "glm" });
+    expect(JSON.parse(glm.body)).toMatchObject({ ragEnabled: false });
+    expect(JSON.parse(glm.body).personalExcerpts).toBeUndefined();
+    setTutorProvider("deepseek");
+    await callTutor(input);
+    const deepseek = fetcher.mock.calls[2][1];
+    expect(deepseek.headers.Authorization).toBe("Bearer sk-test-only");
+    expect(JSON.parse(deepseek.body).personalExcerpts).toHaveLength(1);
+  });
   it("does not send private textbook text without consent, then sends only matching bounded excerpts", async () => {
     savePersonalBook(personalBook); writeTextbookSelection(personalBook.id);
     const fetcher = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ data: examples[0] }))));
@@ -43,12 +65,12 @@ describe("tutor client error handling", () => {
     expect(JSON.parse(fetcher.mock.calls[0][1].body).personalExcerpts).toBeUndefined();
   });
   it.each(["solve", "photo-tutor"] as const)("applies selected textbooks to %s only when course retrieval is enabled", async (action) => {
-    writeTextbookSelection(availableTextbooks[0].id);
+    writeTextbookSelection("db-book-test-calculus");
     const fetcher = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ data: action === "solve" ? examples[0] : { kind: "solution", solution: examples[0] } }))));
     vi.stubGlobal("fetch", fetcher);
     const input = action === "solve" ? { ...request, ragEnabled: true } : { action, question: "", mode: "auto" as const, imageDataUrl: "data:image/png;base64,iVBORw0KGgo=", ragEnabled: true };
     await callTutor(input);
-    expect(JSON.parse(fetcher.mock.calls[0][1].body).textbookIds).toEqual([availableTextbooks[0].id]);
+    expect(JSON.parse(fetcher.mock.calls[0][1].body).textbookIds).toEqual(["db-book-test-calculus"]);
     await callTutor({ ...input, ragEnabled: false });
     expect(JSON.parse(fetcher.mock.calls[1][1].body).textbookIds).toBeUndefined();
   });
@@ -66,7 +88,17 @@ describe("tutor client error handling", () => {
     caller.abort();
     await pending;
   });
-  it("does not send a request without a key", async () => {
+  it("uses the site's default GLM route without sending a key for a fresh visitor", async () => {
+    localStorage.clear();
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ data: examples[0] }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(callTutor(request)).resolves.toEqual(examples[0]);
+    const { headers } = fetchMock.mock.calls[0][1];
+    expect(headers["X-MathLab-Provider"]).toBe("glm");
+    expect(headers.Authorization).toBeUndefined();
+  });
+
+  it("does not send a non-GLM request without a key", async () => {
     setApiKey("");
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

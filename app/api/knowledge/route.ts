@@ -3,13 +3,23 @@ import { z } from "zod";
 import { knowledgeCards, knowledgeCorpus, retrieveKnowledge } from "@/lib/rag/retrieve";
 import { textbookCatalog, textbookIdsSchema } from "@/lib/textbooks";
 import { recordRequest, type RequestTelemetry } from "@/lib/operations/service";
+import { listServerBooks } from "@server-textbook-store";
 
 export const runtime = "edge";
-const searchSchema = z.object({ query: z.string().trim().min(2).max(2000), mode: z.enum(["text", "vector", "hybrid"]).default("hybrid"), textbookIds: textbookIdsSchema.optional() });
+const searchSchema = z.object({ query: z.string().trim().min(2).max(2000), mode: z.enum(["text", "vector", "hybrid"]).default("hybrid"),
+  textbookIds: textbookIdsSchema.optional(), expandGraph: z.boolean().default(true) });
 
 export async function GET() {
-  return NextResponse.json({ version: knowledgeCorpus.version, count: knowledgeCards.length, scope: knowledgeCorpus.scope,
-    textbooks: textbookCatalog.textbooks.map((book) => ({ ...book, count: knowledgeCards.filter((card) => book.sourceIds.includes(card.sourceId)).length })) });
+  const books = await listServerBooks();
+  return NextResponse.json({
+    version: knowledgeCorpus.version,
+    count: knowledgeCards.length + books.reduce((total, book) => total + book.count, 0),
+    scope: knowledgeCorpus.scope,
+    textbooks: [
+      ...textbookCatalog.textbooks.map((book) => ({ ...book, count: knowledgeCards.filter((card) => book.sourceIds.includes(card.sourceId)).length })),
+      ...books.map((book) => ({ ...book, status: "available", coverage: `已收录 ${book.count} 条`, sourceIds: [] })),
+    ],
+  }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(request: NextRequest) {
@@ -25,11 +35,12 @@ async function handleKnowledge(request: NextRequest, telemetry: RequestTelemetry
   telemetry.action = "knowledge-search";
   telemetry.ragAttempted = true;
   try {
-    const { snapshot } = await retrieveKnowledge(body.data.query, { mode: body.data.mode, textbookIds: body.data.textbookIds, deadline: Date.now() + 4500 });
+    const { snapshot } = await retrieveKnowledge(body.data.query, { mode: body.data.mode, textbookIds: body.data.textbookIds,
+      expandGraph: body.data.expandGraph, deadline: Date.now() + 4500, includeExercises: true });
     telemetry.rag = snapshot;
     // Public course knowledge only; no user key, profile, local files or AI call.
     return NextResponse.json({ data: snapshot });
   } catch {
-    return NextResponse.json({ message: "课程知识检索暂不可用，请稍后重试。" }, { status: 503 });
+    return NextResponse.json({ message: "数学知识库暂不可用，请稍后重试。" }, { status: 503 });
   }
 }

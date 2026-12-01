@@ -1,0 +1,18 @@
+{
+  "batchId": "calculus-mean-value-001",
+  "textbookId": "openstax-calculus-1",
+  "title": "OpenStax · Calculus Volume 1",
+  "edition": "请填与原始 PDF 对应的版本标识",
+  "subject": "高等数学",
+  "sourceId": "openstax-calculus-1-section-4-4",
+  "section": "4.4 The Mean Value Theorem",
+  "sourceUrl": "https://openstax.org/books/calculus-volume-1/pages/4-4-the-mean-value-theorem",
+  "coverage": "导数、单调性与极值（部分章节，非全书）",
+  "permissionNote": "请填写团队已核对的使用范围和出处记录",
+  "preparedBy": "填写整理人",
+  "topicIds": ["calculus.derivative.mean-value-theorems"],
+  "file": "textbook.pdf",
+  "firstPage": 1,
+  "lastPage": 1,
+  "ocr": false
+}

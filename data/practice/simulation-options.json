@@ -1,0 +1,1443 @@
+{
+  "bupt-engineering-analysis-2025-spring-midterm-a": {
+    "i-1": {
+      "distractors": [
+        "$2x+2y+z=0$",
+        "$2x+2y-z+\\frac32=0$",
+        "$2x+2y+z+3=0$"
+      ]
+    },
+    "i-2": {
+      "distractors": [
+        "$0$",
+        "$\\frac13$",
+        "$3$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$\\frac12$",
+        "$1$",
+        "$+\\infty$"
+      ]
+    },
+    "i-4": {
+      "distractors": [
+        "$xy e^x$",
+        "$x(1+y)e^y$",
+        "$ye^y$"
+      ]
+    },
+    "i-5": {
+      "distractors": [
+        "$\\pi$",
+        "$\\frac\\pi4$",
+        "$2\\pi$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "$\\frac32$",
+        "$\\frac{1}{2\\sqrt2}$",
+        "$-\\frac12$"
+      ]
+    },
+    "iii": {
+      "distractors": [
+        "$1,\\,2$",
+        "$-1,\\,-2$",
+        "$0,\\,0$"
+      ],
+      "prompt": "设 $z(x,y)$ 由 $F(z+1/x,z-1/y)=0$ 局部确定，且有连续二阶偏导数及 $F_1+F_2\\ne0$。求 $x^2z_x-y^2z_y$ 和 $x^3z_{xx}+xy(x-y)z_{xy}-y^3z_{yy}$。"
+    },
+    "iv": {
+      "distractors": [
+        "$\\frac{1-\\cos 1}{12}$",
+        "$\\frac{1-\\sin 1}{4}$",
+        "$\\frac{1-\\sin 1}{6}$"
+      ]
+    },
+    "v": {
+      "distractors": [
+        "$\\frac{4\\pi a^3}{3}\\cos^4\\alpha$",
+        "$\\frac{4\\pi a^3}{3}(1-\\cos^3\\alpha)$",
+        "$\\frac{4\\pi a^3}{3}(1-\\cos\\alpha)$"
+      ],
+      "prompt": "设 $a>0$、$0<\\alpha<\\pi/2$。用球坐标求球 $0\\le r\\le2a\\cos\\varphi$ 在锥内 $0\\le\\varphi\\le\\alpha$ 的部分体积。"
+    },
+    "vi": {
+      "distractors": [
+        "$(x_0,y_0)=(a,b),\\, f=b^{-2}$",
+        "$(x_0,y_0)=(a,b/2),\\, f=4/b^2$",
+        "$(x_0,y_0)=(a,b/2),\\, f=4/(b^2 e)$"
+      ]
+    }
+  },
+  "bupt-engineering-analysis-2025-spring-final": {
+    "i-1": {
+      "distractors": [
+        "$3$",
+        "$\\frac1{\\sqrt3}$",
+        "$\\sqrt2$"
+      ]
+    },
+    "i-2": {
+      "distractors": [
+        "$(x,y,z)=(0,0,1)+t(1,1,0)$",
+        "$(x,y,z)=(0,0,1)+t(1,0,-1)$",
+        "$(x,y,z)=(0,0,1)+t(0,0,1)$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$\\mathbf u=(1,1),\\,D_{\\mathbf u}f=2$",
+        "$\\mathbf u=(1,-1)/\\sqrt2,\\,D_{\\mathbf u}f=\\sqrt2$",
+        "$\\mathbf u=(1,1)/\\sqrt2,\\,D_{\\mathbf u}f=2$"
+      ]
+    },
+    "i-4": {
+      "distractors": [
+        "绝对收敛，因为各项趋于零",
+        "发散，因为绝对值级数发散",
+        "发散，因为通项绝对值趋于非零常数"
+      ],
+      "prompt": "判断 $\\sum_{n=1}^\\infty(-1)^n(e^{1/\\sqrt n}-1)$ 的敛散性及理由。",
+      "correctOption": "条件收敛，因为绝对值项与 $n^{-1/2}$ 等价，而交错项的绝对值单调趋于零。"
+    },
+    "i-5": {
+      "distractors": [
+        "$8\\,dx-2\\,dy$",
+        "$4\\,dx+dy$",
+        "$2\\,dx-dy$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "$0$",
+        "$2$",
+        "$\\frac12$"
+      ]
+    },
+    "i-7": {
+      "distractors": [
+        "$(0,1,-1)$",
+        "$(0,-1,0)$",
+        "$(1,-1,1)$"
+      ]
+    },
+    "i-8": {
+      "distractors": [
+        "$20a$",
+        "$25a$",
+        "$21$"
+      ]
+    },
+    "i-9": {
+      "distractors": [
+        "$0$",
+        "$\\pi$",
+        "$2$"
+      ]
+    },
+    "i-10": {
+      "distractors": [
+        "$\\frac\\pi2$",
+        "$\\pi+1$",
+        "$\\frac\\pi2-1$"
+      ]
+    },
+    "ii": {
+      "distractors": [
+        "$x\\in[-1,1),\\,S=\\frac{x}{(1-x)^2},\\,\\frac a{(a-1)^2}$",
+        "$x\\in(-1,1),\\,S=\\frac{x}{1-x},\\,\\frac1{a-1}$",
+        "$x\\in(-1,1),\\,S=\\frac{x}{(1-x)^2},\\,\\frac1{(a-1)^2}$"
+      ]
+    },
+    "iii": {
+      "distractors": [
+        "$f_x+\\frac{1-ye^{xy}}{1+xe^{xy}}f_y+\\frac{e^x}{\\sin z}f_z$",
+        "$f_x+\\frac{1+ye^{xy}}{1+xe^{xy}}f_y+\\frac{ze^x}{\\sin z}f_z$",
+        "$f_x+\\frac{1-ye^{xy}}{1-xe^{xy}}f_y+\\frac{ze^x}{\\sin z}f_z$"
+      ]
+    },
+    "iv": {
+      "distractors": [
+        "$\\frac\\pi3$",
+        "$\\frac\\pi6$",
+        "$-\\frac\\pi2$"
+      ]
+    },
+    "v": {
+      "distractors": [
+        "$f(x)=1-\\pi^2/3+4\\sum_{n=1}^\\infty\\frac{(-1)^n}{n^2}\\cos(nx),\\,\\frac{\\pi^2}{12}$",
+        "$f(x)=1-\\pi^2/3+2\\sum_{n=1}^\\infty\\frac{(-1)^{n+1}}{n^2}\\cos(nx),\\,\\frac{\\pi^2}{6}$",
+        "$f(x)=1-\\pi^2/6+4\\sum_{n=1}^\\infty\\frac{(-1)^{n+1}}{n^2}\\cos(nx),\\,\\frac{\\pi^2}{24}$"
+      ]
+    },
+    "vi": {
+      "distractors": [
+        "$\\frac{\\sqrt6}{3}\\pi$",
+        "$-\\frac{\\pi}{3}$",
+        "$0$"
+      ]
+    },
+    "vii-1": {
+      "distractors": [
+        "$\\varphi(y)=e^y/y$",
+        "$\\varphi(y)=e^y$",
+        "$\\varphi(y)=e/y^2$"
+      ]
+    },
+    "vii-2": {
+      "distractors": [
+        "$2e^2-e$",
+        "$e^2-1$",
+        "$e^2/2-e$"
+      ],
+      "prompt": "设 $\\varphi(y)=e^y/y^2$，$C$ 为上半平面内从 $(1,1)$ 到 $(2,2)$ 的光滑曲线。求 $\\int_C y\\varphi(y)\\,dx+x(e^y/y-\\varphi(y))\\,dy$。"
+    },
+    "viii": {
+      "distractors": [
+        "$f(-2,-4)=8e^{-2}\\text{ 为极小值；无极大值}$",
+        "$f(0,0)=0\\text{ 为极小值；无极大值}$",
+        "$f(-2,-4)=8e^{-2}\\text{ 为极大值，}f(0,0)=0\\text{ 为极小值}$"
+      ]
+    }
+  },
+  "bupt-analysis-2025-spring-midterm": {
+    "i-1": {
+      "distractors": [
+        "$0$",
+        "$1$",
+        "$\\frac{\\ln2}{\\sqrt2}$"
+      ]
+    },
+    "i-2": {
+      "distractors": [
+        "$\\frac29$",
+        "$\\frac49$",
+        "$\\frac43$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$\\begin{pmatrix}2xy&y^2\\\\x^2&2xy\\end{pmatrix}$",
+        "$\\begin{pmatrix}x^2&2xy\\\\2xy&y^2\\end{pmatrix}$",
+        "$\\begin{pmatrix}2x&x^2\\\\y^2&2y\\end{pmatrix}$"
+      ]
+    },
+    "i-4": {
+      "distractors": [
+        "$2x-2y-z=4$",
+        "$2x+2y+z=0$",
+        "$2x+2y-z=2$"
+      ]
+    },
+    "i-5": {
+      "distractors": [
+        "$\\frac b{a^2}$",
+        "$\\frac1a$",
+        "$\\frac1b$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "$\\frac{14\\pi}{15}$",
+        "$\\frac{56\\pi}{3}$",
+        "$\\frac{16\\pi}{15}$"
+      ]
+    },
+    "iii": {
+      "distractors": [
+        "$f''+e^x g_{uv}+xy g_{vv}+g_v$",
+        "$f''+xe^x g_{uv}+xy g_{vv}$",
+        "$f''+xe^x g_{uv}+x^2g_{vv}+g_u$"
+      ]
+    },
+    "iv": {
+      "distractors": [
+        "$dz=\\frac{dx+2dy}{1+e},\\, z_{xy}=\\frac1{1+e}$",
+        "$dz=\\frac{dx+2dy}{1+e},\\, z_{xy}=\\frac{1+4e+e^2}{(1+e)^3}$",
+        "$dz=\\frac{-dx+2dy}{1+e},\\, z_{xy}=\\frac{1+e^2}{(1+e)^3}$"
+      ]
+    },
+    "v": {
+      "distractors": [
+        "$0$",
+        "$\\frac{12}{35}$",
+        "$\\frac{16}{7}$"
+      ]
+    },
+    "vi": {
+      "distractors": [
+        "$\\frac{5\\pi}{6}$",
+        "$\\frac{11\\pi}{24}$",
+        "$\\frac{4\\pi}{3}$"
+      ]
+    }
+  },
+  "bupt-analysis-2025-spring-final-b": {
+    "i-1": {
+      "distractors": [
+        "发散，因为分子 $2^n$ 指数增长",
+        "发散，因为相邻项之比趋于 $2$",
+        "收敛，因为这是公比为 $1/2$ 的等比级数"
+      ],
+      "prompt": "判断 $\\sum_{n=1}^\\infty 2^n/n!$ 的敛散性及理由。",
+      "correctOption": "收敛，因为相邻两项之比 $2/(n+1)$ 趋于零。"
+    },
+    "i-2": {
+      "distractors": [
+        "$1$",
+        "$3$",
+        "$4$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$\\pi^2$",
+        "$-1$",
+        "$\\frac{\\pi^2+1}{2}$"
+      ]
+    },
+    "i-4": {
+      "distractors": [
+        "否，相邻两项之比趋于 $1$",
+        "否，因为区间没有上界",
+        "是，因为每一项在任意有限点都取有限值"
+      ],
+      "prompt": "关于 $\\sum_{n=1}^\\infty n2^{-nx}$ 在 $[a,+\\infty)$（$a>1$）上的一致收敛性，哪个判断和理由都正确？",
+      "correctOption": "是，因为每项不超过 $n2^{-na}$，且该上界构成的级数收敛。"
+    },
+    "i-5": {
+      "distractors": [
+        "$f_{uu}+(x+y)f_{uv}+xyf_{vv}$",
+        "$f_{uu}+xf_{uv}+xyf_{vv}+f_v$",
+        "$f_{uu}+(x+y)f_{uv}+x^2f_{vv}+f_u$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "$x-4y+6z=0$",
+        "$x-2y+2z=9$",
+        "$x+4y+6z=5$"
+      ]
+    },
+    "i-7": {
+      "distractors": [
+        "$\\frac{e^4-e}{2}$",
+        "$\\pi(e^4-e)$",
+        "$-\\frac{e^4-e}{4}$"
+      ]
+    },
+    "i-8": {
+      "distractors": [
+        "$0$",
+        "$\\pi$",
+        "$-2\\pi$"
+      ]
+    },
+    "i-9": {
+      "distractors": [
+        "$a^2$",
+        "$\\pi a^2$",
+        "$2a$"
+      ]
+    },
+    "i-10": {
+      "distractors": [
+        "$(1,1,1)$",
+        "$(0,0,0)$",
+        "$(-1,0,1)$"
+      ]
+    },
+    "ii": {
+      "distractors": [
+        "$f_x+\\frac{y}{1-xy}f_y+\\frac{z}{x(z-1)}f_z$",
+        "$f_x+\\frac{y^2}{1-xy}f_y+\\frac{1}{x(z-1)}f_z$",
+        "$f_x+\\frac{y^2}{1+xy}f_y+\\frac{z}{x(z-1)}f_z$"
+      ]
+    },
+    "iii": {
+      "distractors": [
+        "$\\pi\\sqrt2/2$",
+        "$\\pi(1+\\sqrt2)$",
+        "$\\pi(1+1/2)$"
+      ]
+    },
+    "iv": {
+      "distractors": [
+        "$x\\in[-1,1),\\, S=\\ln(1+x)/x-1,\\,S(0)=0,\\,-4\\ln(3/4)-1$",
+        "$x\\in(-1,1],\\, S=\\ln(1+x)/x,\\,S(0)=1,\\,-4\\ln(3/4)$",
+        "$x\\in(-1,1],\\,S=\\ln(1+x)/x-1,\\,S(0)=0,\\,4\\ln(5/4)-1$"
+      ]
+    },
+    "v": {
+      "distractors": [
+        "$(1/2,1/2,0),\\,D_{\\mathbf u}f=\\sqrt2$",
+        "$(1/2,-1/2,0),\\,D_{\\mathbf u}f=2$",
+        "$(-1/2,1/2,0),\\,D_{\\mathbf u}f=\\sqrt2$"
+      ]
+    },
+    "vi": {
+      "distractors": [
+        "$-69\\pi$",
+        "$21\\pi$",
+        "$51\\pi$"
+      ]
+    },
+    "vii-1": {
+      "distractors": [
+        "$a=b=1$",
+        "$a=-1,\\,b=1$",
+        "$a=b=-1$"
+      ]
+    },
+    "vii-2": {
+      "distractors": [
+        "$6$",
+        "$12$",
+        "$-6$"
+      ],
+      "prompt": "设 $a=1,b=-1$，求从 $(0,0)$ 到 $(3,2)$ 的路径无关积分 $\\int (ay^2-2xy+2)\\,dx+(bx^2+2xy)\\,dy$。"
+    },
+    "viii": {
+      "distractors": [
+        "由 $\\sum(b_n-b_{n-1})$ 收敛推出 $b_n\\to0$，因此乘积级数绝对收敛",
+        "由 $a_n\\to0$ 且 $b_n$ 有界可直接推出 $\\sum \\lvert a_nb_n\\rvert$ 收敛",
+        "先断定 $\\sum\\lvert b_n-b_{n-1}\\rvert$ 收敛，再用三角不等式证明"
+      ],
+      "prompt": "已知正项级数 $\\sum_{n=1}^\\infty a_n$ 收敛，且 $\\sum_{n=2}^\\infty(b_n-b_{n-1})$ 收敛，证明 $\\sum_{n=1}^\\infty a_nb_n$ 绝对收敛。请选择成立的论证。",
+      "correctOption": "差分级数的部分和为 $b_N-b_1$，故 $b_N$ 收敛且有界。用 $|a_nb_n|\\le a_n\\sup_k|b_k|$ 比较。"
+    }
+  },
+  "bupt-analysis-2025-spring-final-a": {
+    "i-1": {
+      "distractors": [
+        "条件收敛，因为通项交替变号",
+        "绝对收敛，因为 $n/(n+1)<1$",
+        "条件收敛，因为通项绝对值单调递减到零"
+      ],
+      "prompt": "判断 $\\sum_{n=1}^\\infty(-1)^n(n/(n+1))^n$ 的敛散性及理由。",
+      "correctOption": "发散，因为通项的绝对值趋于 $e^{-1}$。"
+    },
+    "i-2": {
+      "distractors": [
+        "$e^{1/4}$",
+        "$e$",
+        "$2$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$a_n=\\frac{(-1)^n}{n}$",
+        "$a_n=\\frac2{n^2}$",
+        "$a_n=\\frac{2(-1)^n}{n^2}$"
+      ]
+    },
+    "i-4": {
+      "distractors": [
+        "$dz=\\frac{(F_3-F_1)\\,dx+(F_2-F_1)\\,dy}{F_2-F_3}$",
+        "$dz=\\frac{(F_1-F_3)\\,dx+(F_1-F_2)\\,dy}{F_2-F_3}$",
+        "$dz=\\frac{F_1\\,dx+F_2\\,dy}{F_2-F_3}$"
+      ]
+    },
+    "i-5": {
+      "distractors": [
+        "$(x-1)+2(y-1)+3(z-1)=0$",
+        "$(x-1)-3(y-1)-2(z-1)=0$",
+        "$x+3y+2z=0$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "$5\\sqrt2$",
+        "$20\\sqrt2$",
+        "$10$"
+      ]
+    },
+    "i-7": {
+      "distractors": [
+        "$e^{-y^3}$",
+        "$\\int_0^y -x^2 e^{-x^2y}\\,dx$",
+        "$e^{-y^3}+\\int_0^y x^2e^{-x^2y}\\,dx$"
+      ]
+    },
+    "i-8": {
+      "distractors": [
+        "$\\frac\\pi3$",
+        "$\\frac\\pi6$",
+        "$\\frac\\pi2$"
+      ]
+    },
+    "i-9": {
+      "distractors": [
+        "$\\lambda=2$",
+        "$\\lambda=4$",
+        "$\\lambda=1$"
+      ]
+    },
+    "i-10": {
+      "distractors": [
+        "$2\\pi(1-z_0^2)$",
+        "$\\pi(1-z_0^2)$",
+        "$2\\pi z_0$"
+      ]
+    },
+    "ii": {
+      "distractors": [
+        "$\\ln2-\\frac{15}{32}$",
+        "$2\\ln2-\\frac{15}{64}$",
+        "$\\ln2+\\frac{15}{64}$"
+      ]
+    },
+    "iii": {
+      "distractors": [
+        "$2\\pi\\lvert a\\rvert^3$",
+        "$\\frac{2\\pi}{3}\\lvert a\\rvert^3$",
+        "$\\pi\\lvert a\\rvert^2$"
+      ]
+    },
+    "iv": {
+      "distractors": [
+        "$\\sum_{n=0}^\\infty(2^{-n-1}+3^{-n-1})(x-1)^n,\\,-1<x<3$",
+        "$\\sum_{n=0}^\\infty(-1)^n(2^{-n-1}+3^{-n-1})(x-1)^n,\\,-2<x<4$",
+        "$\\sum_{n=0}^\\infty(-1)^n(2^{-n-1}-3^{-n-1})(x-1)^n,\\,-1<x<3$"
+      ]
+    },
+    "v": {
+      "distractors": [
+        "$R=\\sqrt2,\\, W_{\\max}=3\\pi/2$",
+        "$R=1,\\,W_{\\max}=3\\pi$",
+        "$R=1/\\sqrt2,\\,W_{\\max}=3\\pi/4$"
+      ]
+    },
+    "vi": {
+      "distractors": [
+        "$u_{\\min}=\\frac1{a+b+c},\\,(x,y,z)=(1/3,1/3,1/3)$",
+        "$u_{\\min}=\\frac1{3(a+b+c)},\\,(x,y,z)=\\frac{(a,b,c)}{a+b+c}$",
+        "$u_{\\min}=\\frac1a+\\frac1b+\\frac1c,\\,(x,y,z)=(1/3,1/3,1/3)$"
+      ]
+    },
+    "vii": {
+      "distractors": [
+        "$\\frac{64\\pi}{5}$",
+        "$\\frac{44\\pi}{5}$",
+        "$-\\frac{84\\pi}{5}$"
+      ]
+    },
+    "viii-1": {
+      "distractors": [
+        "由 $\\sum a_n<\\infty$ 可推出 $\\sum\\sqrt{a_n}<\\infty$，因此直接比较",
+        "用 $2\\sqrt{a_n}n^{-p}\\le a_n+n^{-p}$，再断定 $p>1/2$ 时 $\\sum n^{-p}$ 收敛",
+        "柯西不等式给出上界 $\\sqrt{\\sum a_n}\\sqrt{\\sum n^{-p}}$，所以对所有 $p>1/2$ 有界"
+      ],
+      "prompt": "设 $\\sum_{n=1}^\\infty a_n$ 是收敛的正项级数。证明 $p>1/2$ 时 $\\sum_{n=1}^\\infty\\sqrt{a_n}/n^p$ 收敛。请选择成立的论证。",
+      "correctOption": "用柯西不等式将部分和控制在 $\\sqrt{\\sum a_n}\\sqrt{\\sum n^{-2p}}$ 以下，两级数均收敛。"
+    },
+    "viii-2": {
+      "distractors": [
+        "仍必收敛，因为 $\\sqrt{a_n}\\to0$",
+        "仍必收敛，因为柯西不等式只需 $p>0$",
+        "不必收敛，可取 $a_n=1/n$ 作为反例"
+      ],
+      "prompt": "设 $\\sum a_n$ 是收敛的正项级数。当 $0<p\\le1/2$ 时，$\\sum\\sqrt{a_n}/n^p$ 是否仍必收敛？请选择结论和理由都成立的一项。",
+      "correctOption": "不必收敛。取 $a_n=1/[n(\\ln n)^2]$（$n\\ge 2$），新级数的项不小于 $1/(n\\ln n)$。"
+    }
+  },
+  "bupt-engineering-analysis-2026-fall-midterm": {
+    "ii-1": {
+      "distractors": [
+        "$0$",
+        "$2025+\\frac\\pi2$",
+        "$e$"
+      ]
+    },
+    "ii-2": {
+      "distractors": [
+        "$e$",
+        "$1$",
+        "$e^{-2}$"
+      ]
+    },
+    "ii-3": {
+      "distractors": [
+        "$1$",
+        "$2$",
+        "$\\frac1{\\sqrt2}$"
+      ]
+    },
+    "ii-4": {
+      "distractors": [
+        "$2\\,dx$",
+        "$dx$",
+        "$4\\,dx$"
+      ]
+    },
+    "ii-5": {
+      "distractors": [
+        "$120$",
+        "$121$",
+        "$115$"
+      ]
+    },
+    "ii-6": {
+      "distractors": [
+        "$2$",
+        "$\\sqrt2$",
+        "$\\frac1{\\sqrt2}$"
+      ]
+    },
+    "iii-1": {
+      "distractors": [
+        "$y'=\\frac{y-x}{x+y},\\, y''=-\\frac{2y}{(x+y)^2}$",
+        "$y'=\\frac{x-y}{x+y},\\, y''=-\\frac{2(x^2+y^2)}{(x+y)^3}$",
+        "$y'=\\frac{y-x}{x+y},\\, y''=\\frac{2(x^2+y^2)}{(x+y)^3}$"
+      ]
+    },
+    "iii-2": {
+      "distractors": [
+        "$y=-x+1,\\,y=x+1$",
+        "$y=x,\\,y=-x+1$",
+        "$y=1,\\,x=0$"
+      ]
+    },
+    "iv-1": {
+      "distractors": [
+        "$a=1,\\,b=1$",
+        "$a=0,\\,b=\\frac12$",
+        "$a=1,\\,b=-\\frac12$"
+      ]
+    },
+    "iv-2": {
+      "distractors": [
+        "$\\begin{cases}\\frac{1}{\\sqrt{1-2x}(1+\\sqrt{1-2x})^2},&x<0\\\\\\frac12,&x=0\\\\\\frac12\\cos x+2x,&x>0\\end{cases}$",
+        "$\\begin{cases}\\frac{2}{(1+\\sqrt{1-2x})^2},&x<0\\\\\\frac12,&x=0\\\\\\frac12\\cos x+x,&x>0\\end{cases}$",
+        "$\\begin{cases}\\frac2{\\sqrt{1-2x}(1+\\sqrt{1-2x})^2},&x<0\\\\0,&x=0\\\\\\frac12\\cos x+2x,&x>0\\end{cases}$"
+      ]
+    },
+    "v-1": {
+      "distractors": [
+        "用区间右端点的导数 $1/(1+x)$ 作为被积函数上界",
+        "直接对不等式两侧求导，由导数在 $0$ 处相等推出对所有 $x>0$ 成立",
+        "用 $1/(1+x)$ 代替整个区间内的被积函数，得到 $\\ln(1+x)=x/(1+x)$"
+      ],
+      "prompt": "证明当 $x>0$ 时 $x/(1+x)<\\ln(1+x)<x$。请选择成立的论证。",
+      "correctOption": "在区间 $(0,x)$ 内用 $1/(1+x)<1/(1+t)<1$ 估计积分，两个端点不影响严格积分不等式。"
+    },
+    "v-2": {
+      "distractors": [
+        "由 $a_n\\ge0$ 且 $a_{n+1}-a_n\\to0$ 即可推出收敛",
+        "由 $\\ln(1+1/n)<1/n$ 直接得出 $a_{n+1}>a_n$",
+        "因为调和部分和与 $\\ln n$ 都发散到正无穷，所以差值收敛"
+      ],
+      "prompt": "设 $a_n=1+1/2+\\cdots+1/n-\\ln n$，证明数列收敛。请选择成立的论证。",
+      "correctOption": "用积分比较得 $a_n>0$，再由 $\\int_n^{n+1}dt/t>1/(n+1)$ 得 $a_{n+1}<a_n$。"
+    },
+    "vi-1": {
+      "distractors": [
+        "仅由 $f(a)=f(b)=0$ 对 $f$ 应用罗尔定理，得 $f(x_0)=0$",
+        "由两端导数同号推出 $f$ 在整个区间单调，再用介值定理",
+        "由 $f(a)f(b)=0$ 直接套异号零点定理得到内部零点"
+      ],
+      "prompt": "设 $f$ 在 $[a,b]$ 上二阶可导，$f(a)=f(b)=0$，且 $f'_+(a)f'_-(b)>0$。证明存在 $x_0\\in(a,b)$ 使 $f(x_0)=0$。请选择成立的论证。",
+      "correctOption": "由两端的一侧导数同号及 $f(a)=f(b)=0$，得到靠近两端的函数值异号，再用介值定理。"
+    },
+    "vi-2": {
+      "distractors": [
+        "只对 $f$ 应用一次罗尔定理便能得到 $f''(\\xi)=0$",
+        "对区间端点的同号导数应用介值定理得到 $f''(\\xi)=0$",
+        "把端点的导数同号当作 $f'_+(a)=f'_-(b)$，对 $f'$ 用罗尔定理"
+      ],
+      "prompt": "在 $f$ 二阶可导、$f(a)=f(b)=0$ 且 $f'_+(a)f'_-(b)>0$ 的条件下，证明某个 $\\xi\\in(a,b)$ 满足 $f''(\\xi)=0$。请选择成立的论证。",
+      "correctOption": "由两侧导数同号得到一个内部零点。对该零点两侧各用一次罗尔定理，再对 $f'$ 用一次。"
+    },
+    "vi-3": {
+      "distractors": [
+        "直接对 $f''-f$ 用罗尔定理，理由是 $f(a)=f(b)=0$",
+        "由 $f''$ 与 $f$ 分别有零点即可推出它们的零点重合",
+        "取 $f$ 的正极大值点和负极小值点，断定 $f''-f$ 在两点都为零"
+      ],
+      "prompt": "在 $f$ 二阶可导、$f(a)=f(b)=0$ 且 $f'_+(a)f'_-(b)>0$ 的条件下，证明某个 $\\eta\\in(a,b)$ 满足 $f''(\\eta)=f(\\eta)$。请选择成立的论证。",
+      "correctOption": "函数在区间内取得正的极大值和负的极小值。$f''-f$ 在两点异号，由导数的介值性质得到零点。"
+    }
+  },
+  "bupt-analysis-2026-fall-midterm": {
+    "i-1": {
+      "distractors": [
+        "$0$",
+        "$f(x)$",
+        "$\\begin{cases}0,&\\lvert x\\rvert\\le1\\\\1,&\\lvert x\\rvert>1\\end{cases}$"
+      ]
+    },
+    "i-2": {
+      "distractors": [
+        "$0$",
+        "$\\frac12$",
+        "$2$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$\\frac35$",
+        "$\\frac25$",
+        "$\\frac{10}{3}$"
+      ]
+    },
+    "i-4": {
+      "distractors": [
+        "$2\\,dx$",
+        "$-dx$",
+        "$-2e\\,dx$"
+      ]
+    },
+    "i-5": {
+      "distractors": [
+        "$\\cos(2x+n\\pi/2)$",
+        "$2^n\\cos(2x-n\\pi/2)$",
+        "$2^n\\cos(x+n\\pi/2)$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "正确，因为原商存在蕴含导数商存在",
+        "正确，因为洛必达法则给出两个极限存在的充要条件",
+        "错误，因为导数商无极限时原商一定趋于零"
+      ],
+      "prompt": "若 $\\lim_{x\\to x_0}f'(x)/g'(x)$ 不存在，能否由洛必达法则断定 $\\lim_{x\\to x_0}f(x)/g(x)$ 不存在？",
+      "correctOption": "不能。以 $f(x)=x+x^2\\sin(1/x)$、$g(x)=x$ 为例，原商在 $x\\to0$ 时趋于 $1$，导数商振荡。"
+    },
+    "iii": {
+      "distractors": [
+        "$x=0\\text{ 为跳跃间断点，}x=1\\text{ 为可去间断点}$",
+        "$x=0\\text{ 为无穷间断点，}x=1\\text{ 为跳跃间断点}$",
+        "$x=0\\text{ 和 }x=1\\text{ 均为可去间断点}$"
+      ]
+    },
+    "iv": {
+      "distractors": [
+        "$a=\\frac15,\\, b=2$",
+        "$a=\\frac14,\\,b=\\frac12$",
+        "$a=\\frac15,\\,b=\\frac15$"
+      ]
+    },
+    "v": {
+      "distractors": [
+        "$\\frac1t,\\,-\\frac1{t^2}$",
+        "$\\frac{t}{\\sqrt{t^2+1}},\\,-\\frac{\\sqrt{t^2+1}}{t^3}$",
+        "$\\frac1t,\\,\\frac{\\sqrt{t^2+1}}{t^3}$"
+      ]
+    },
+    "vi": {
+      "distractors": [
+        "取中值点 $\\xi\\in(0,1)$，于是 $e^\\xi>e$",
+        "由 $e^x-e=e^x(x-1)$ 直接得到结论",
+        "取 $\\xi\\in(1,x)$，并用 $e^\\xi<e$ 得出 $e^x>ex$"
+      ],
+      "prompt": "用微分中值定理证明：若 $x>1$，则 $e^x>ex$。请选择成立的论证。",
+      "correctOption": "取 $\\xi\\in(1,x)$，由中值定理有 $e^x-e=e^\\xi(x-1)>e(x-1)$。"
+    },
+    "ii-1": {
+      "prompt": "设非负数列 $a_n\\to0,b_n\\to1,c_n\\to+\\infty$。下列哪一项必然成立？",
+      "correctOption": "$b_nc_n\\to+\\infty$",
+      "distractors": [
+        "$a_nc_n\\to0$",
+        "$b_nc_n\\to1$",
+        "$a_nc_n\\to+\\infty$"
+      ]
+    },
+    "ii-4": {
+      "prompt": "若 $|f(x)|\\to+\\infty$ 且 $|g(x)|\\to+\\infty$（$x\\to a$），下列哪一项必然成立？",
+      "correctOption": "$|kf(x)|\\to+\\infty$，其中 $k\\ne0$ 是常数。",
+      "distractors": [
+        "$|f(x)+g(x)|\\to+\\infty$",
+        "$|f(x)-g(x)|\\to+\\infty$",
+        "$|f(x)/g(x)|\\to+\\infty$"
+      ]
+    }
+  },
+  "bupt-analysis-2026-fall-final-a": {
+    "q1": {
+      "distractors": [
+        "$e^{-2}$",
+        "$e^4$",
+        "$1$"
+      ]
+    },
+    "q2": {
+      "distractors": [
+        "$\\frac23$",
+        "$-\\frac32$",
+        "$-2$"
+      ]
+    },
+    "q3": {
+      "distractors": [
+        "$y=x+\\frac12$",
+        "$y=x-1$",
+        "$y=-x+\\frac12$"
+      ]
+    },
+    "q4": {
+      "distractors": [
+        "极小值点，因为右边在 $x=0$ 最小",
+        "驻点但非极值点，因为 $y'(0)=0$",
+        "无法判定，因为积分的上限含 $y$"
+      ],
+      "prompt": "设 $y=y(x)$ 由 $\\int_0^{1-y}e^{-t^2}\\,dt=\\ln(1+x^2)$ 确定。关于 $x=0$，哪个判断和理由都正确？",
+      "correctOption": "极大值点。右端非负且仅在 $0$ 处为零，左端关于 $1-y$ 严格递增，故此时 $y$ 取最大值 $1$。"
+    },
+    "q5": {
+      "distractors": [
+        "$1$",
+        "$3$",
+        "$4$"
+      ]
+    },
+    "q6": {
+      "distractors": [
+        "$\\frac13$",
+        "$-\\frac16$",
+        "$0$"
+      ]
+    },
+    "q7": {
+      "distractors": [
+        "$(1,1/4)$",
+        "$(-1,0)$",
+        "$(2,1/9)$"
+      ]
+    },
+    "q8": {
+      "distractors": [
+        "$\\frac12$",
+        "$-\\frac12$",
+        "$1$"
+      ]
+    },
+    "q9": {
+      "distractors": [
+        "发散，只在 $x=1$ 附近不可积",
+        "发散，只在无穷远端不可积",
+        "发散，两个端点都不可积"
+      ],
+      "prompt": "判断 $\\int_1^{+\\infty}\\frac{dx}{x\\sqrt[3]{x^2-1}}$ 是否收敛，并考虑两个积分端点。",
+      "correctOption": "收敛。在 $1$ 附近与 $(x-1)^{-1/3}$ 同阶，在无穷远与 $x^{-5/3}$ 同阶。"
+    },
+    "q10": {
+      "distractors": [
+        "$y_p=e^x(A\\cos x+B\\sin x)$",
+        "$y_p=x^2e^x(A\\cos x+B\\sin x)$",
+        "$y_p=x(A\\cos x+B\\sin x)$"
+      ],
+      "prompt": "写出 $y''-2y'+2y=e^x\\sin x$ 的待定系数特解形式。",
+      "correctOption": "$y_p=xe^x(A\\cos x+B\\sin x)$"
+    },
+    "q11-1": {
+      "distractors": [
+        "$\\frac13$",
+        "$\\frac1{24}$",
+        "$\\frac14$"
+      ]
+    },
+    "q11-2": {
+      "distractors": [
+        "$\\sqrt2-1$",
+        "$\\ln2$",
+        "$\\frac1{\\sqrt2}$"
+      ]
+    },
+    "q12-1": {
+      "distractors": [
+        "令 $x=-t$ 后，直接得 $\\int_{-a}^0 f(x)\\,dx=-\\int_0^a f(-t)\\,dt$",
+        "由积分区间对称，断定 $\\int_{-a}^0 f(x)\\,dx=\\int_0^a f(t)\\,dt$",
+        "令 $x=-t$ 并保持原积分上下限不变"
+      ],
+      "prompt": "设 $f$ 在 $[-a,a]$ 上连续。证明 $\\int_{-a}^a f(x)\\,dx=\\int_0^a[f(x)+f(-x)]\\,dx$。请选择成立的论证。",
+      "correctOption": "负半区间上令 $x=-t$，换元后得到 $\\int_{-a}^{0} f(x)\\,dx=\\int_{0}^{a}f(-t)\\,dt$。"
+    },
+    "q12-2": {
+      "distractors": [
+        "$2-\\frac\\pi2$",
+        "$\\frac\\pi4$",
+        "$\\frac\\pi4-1$"
+      ]
+    },
+    "q13": {
+      "distractors": [
+        "直接用 $f(0)f(2)>0$ 推出 $f(0)=f(2)$，再用罗尔定理",
+        "积分为零，所以中点处必有 $f'(1)=0$",
+        "积分中值定理给出一个 $f$ 的零点，再把该零点当作导函数零点"
+      ],
+      "prompt": "设 $f$ 在 $[0,2]$ 上连续，在 $(0,2)$ 内可导，且 $f(0)f(2)>0$、$\\int_0^2 f(x)\\,dx=0$。证明存在 $\\xi\\in(0,2)$ 使 $f'(\\xi)=0$。请选择成立的论证。",
+      "correctOption": "定积分为零且两端同号，故内部有与端点异号的值。函数必在内部取得极值，于是该点导数为零。"
+    },
+    "q14": {
+      "distractors": [
+        "$y=x-\\frac12x^2$",
+        "$y=x-\\frac{75}{62}x^2$",
+        "$y=x-\\frac{45}{62}x^2$"
+      ]
+    },
+    "q15": {
+      "distractors": [
+        "$\\alpha=\\ln3$",
+        "$\\alpha=\\frac12\\ln2$",
+        "$\\alpha=2\\ln2$"
+      ]
+    },
+    "q16": {
+      "distractors": [
+        "只对 $f$ 用一次中值定理便断定 $f(b)-f(a)=(b-a)^2 f''(\\xi)/4$",
+        "由 $f'(a)=f'(b)=0$ 推出整个区间上 $f''=0$",
+        "用 $f'(x)$ 的上界 $M\\min(x-a,b-x)$，但取 $M=\\min_{[a,b]}\\lvert f''\\rvert$"
+      ],
+      "prompt": "设 $f$ 在 $[a,b]$ 上二阶可导，$f'(a)=f'(b)=0$。证明存在 $\\xi\\in(a,b)$，使 $|f(b)-f(a)|\\le (b-a)^2|f''(\\xi)|/4$。请选择成立的论证。",
+      "correctOption": "在两端分别向中点作二阶泰勒展开，消去一次项。取两处余项的内部点中二阶导绝对值较大的一点。"
+    },
+    "q17": {
+      "distractors": [
+        "$n=2,\\,a=-\\frac12$",
+        "$n=3,\\,a=-\\frac56$",
+        "$n=3,\\,a=-\\frac13$"
+      ]
+    }
+  },
+  "bupt-engineering-analysis-2026-spring-midterm": {
+    "i-1": {
+      "distractors": [
+        "$e^a$",
+        "$e^{1/a^2}$",
+        "$1$"
+      ]
+    },
+    "i-2": {
+      "distractors": [
+        "$0$",
+        "$3$",
+        "$5$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$\\frac\\pi3$",
+        "$\\frac\\pi4$",
+        "$\\frac\\pi2$"
+      ]
+    },
+    "i-5": {
+      "distractors": [
+        "$2xf_u+f_v+2x^3yf_{uu}+2x^2yf_{uv}+xyf_{vv}$",
+        "$2x^3yf_{uu}+3x^2yf_{uv}+xyf_{vv}$",
+        "$2xf_u+f_v+x^3yf_{uu}+3x^2yf_{uv}+xyf_{vv}$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "$\\frac e2dx-\\frac e2dy$",
+        "$-e\\,dx+e\\,dy$",
+        "$-\\frac e2dx-\\frac e2dy$"
+      ]
+    },
+    "i-7": {
+      "distractors": [
+        "$\\begin{pmatrix}1&0\\\\0&1\\end{pmatrix}$",
+        "$\\begin{pmatrix}1/2&1\\\\0&1\\end{pmatrix}$",
+        "$\\begin{pmatrix}1/2&0\\\\0&e\\end{pmatrix}$"
+      ]
+    },
+    "i-8": {
+      "distractors": [
+        "$10$",
+        "$6$",
+        "$4$"
+      ]
+    },
+    "i-9": {
+      "distractors": [
+        "$(2,2)$",
+        "$(0,2)$",
+        "$(2,0)$"
+      ]
+    },
+    "i-10": {
+      "distractors": [
+        "$(x,y,z)=(1,1,2)+s(1,2,4)$",
+        "$(x,y,z)=(1,1,2)+s(1,1,2)$",
+        "$(x,y,z)=(1,1,2)+s(2,-1,0)$"
+      ]
+    },
+    "i-11": {
+      "distractors": [
+        "$(1,1,5)$",
+        "$(1/2,1/3,5/6)$",
+        "$(1/2,1/2,5/2)$"
+      ]
+    },
+    "i-12": {
+      "distractors": [
+        "$\\frac15$",
+        "$\\frac12$",
+        "$\\frac45$"
+      ]
+    },
+    "i-13": {
+      "distractors": [
+        "$\\pi$",
+        "$1$",
+        "$4$"
+      ]
+    },
+    "i-14": {
+      "distractors": [
+        "$1$",
+        "$2\\pi$",
+        "$0$"
+      ]
+    },
+    "i-15": {
+      "distractors": [
+        "$\\int_0^{\\pi/4}\\int_{1/\\cos\\theta}^{2/\\cos\\theta}f(r^2)r\\,dr\\,d\\theta$",
+        "$\\int_{\\pi/4}^{\\pi/2}\\int_{1/\\sin\\theta}^{2/\\sin\\theta}f(r^2)\\,dr\\,d\\theta$",
+        "$\\int_{\\pi/4}^{\\pi/2}\\int_1^2 f(r^2)r\\,dr\\,d\\theta$"
+      ]
+    },
+    "i-16": {
+      "distractors": [
+        "$\\frac\\pi2(a^{-2}+b^{-2})$",
+        "$\\frac\\pi4(a^2+b^2)$",
+        "$\\frac{\\pi}{4ab}$"
+      ]
+    },
+    "i-17": {
+      "distractors": [
+        "$\\frac16$",
+        "$\\frac1{12}$",
+        "$\\frac18$"
+      ]
+    },
+    "i-18": {
+      "distractors": [
+        "$\\frac\\pi3$",
+        "$\\frac\\pi4$",
+        "$\\frac{2\\pi}3$"
+      ]
+    },
+    "i-19": {
+      "distractors": [
+        "$\\int_0^{2\\pi}\\int_0^{\\pi/4}\\int_0^{2\\cos\\phi}r^2\\cos^2\\phi\\,dr\\,d\\phi\\,d\\theta$",
+        "$\\int_0^{2\\pi}\\int_{\\pi/4}^{\\pi/2}\\int_0^{2\\cos\\phi}r^4\\cos^2\\phi\\sin\\phi\\,dr\\,d\\phi\\,d\\theta$",
+        "$\\int_0^{2\\pi}\\int_0^{\\pi/4}\\int_0^2 r^4\\cos^2\\phi\\sin\\phi\\,dr\\,d\\phi\\,d\\theta$"
+      ]
+    },
+    "i-20": {
+      "distractors": [
+        "$4\\pi$",
+        "$\\frac{4\\pi}3$",
+        "$\\frac\\pi4$"
+      ]
+    }
+  },
+  "bupt-engineering-analysis-2026-spring-final-a": {
+    "ii-1": {
+      "distractors": [
+        "$z_x=2f_u+f_v,\\, z_{xy}=-2f_{uu}+7f_{uv}+3f_{vv}$",
+        "$z_x=2f_u+f_v,\\, z_{xy}=-2f_{uu}+6f_{uv}+3f_{vv}$",
+        "$z_x=f_u+2f_v,\\,z_{xy}=-2f_{uu}+5f_{uv}+3f_{vv}$"
+      ]
+    },
+    "ii-2": {
+      "distractors": [
+        "$x+2y+3z=14,\\, (x,y,z)=(1,2,3)+t(2,-1,0)$",
+        "$x+2y+3z=7,\\, (x,y,z)=(1,2,3)+t(1,2,3)$",
+        "$x+y+z=6,\\, (x,y,z)=(1,2,3)+t(1,1,1)$"
+      ]
+    },
+    "iii-1": {
+      "distractors": [
+        "$\\pi(1+\\pi)$",
+        "$\\sqrt5\\pi(1+2\\pi)$",
+        "$\\sqrt5\\pi^2$"
+      ]
+    },
+    "iii-2": {
+      "distractors": [
+        "$f(3,4)=100,\\,f(-3,-4)=-100$",
+        "$f(3,4)=125,\\,f(-3,-4)=25$",
+        "$f(4,3)=121,\\,f(-4,-3)=-71$"
+      ]
+    },
+    "iv": {
+      "distractors": [
+        "$e^2-e^{-2}$",
+        "$0$",
+        "$e^{-2}-e^2+4\\pi$"
+      ]
+    },
+    "v": {
+      "distractors": [
+        "$\\frac{7\\pi}{10}$",
+        "$\\frac{3\\pi}{10}$",
+        "$-\\pi$"
+      ]
+    },
+    "vi-1": {
+      "distractors": [
+        "$x\\in(-1,1),\\,s(x)=-\\ln(1-x)$",
+        "$x\\in[-1,1],\\,s(x)=-\\ln(1-x)$",
+        "$x\\in[-1,1),\\,s(x)=\\ln(1+x)$"
+      ]
+    },
+    "vi-2": {
+      "distractors": [
+        "$\\ln3$",
+        "$2\\ln(3/2)$",
+        "$-2\\ln3$"
+      ]
+    },
+    "vii": {
+      "distractors": [
+        "$0$",
+        "$2\\pi$",
+        "$-\\pi$"
+      ]
+    }
+  },
+  "bupt-analysis-2026-spring-midterm": {
+    "i-1": {
+      "distractors": [
+        "$\\frac14$",
+        "$-\\frac12$",
+        "$-\\frac18$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$xyf_{uu}+yzf_{uv}$",
+        "$f_u+xyf_{uu}+xzf_{uv}$",
+        "$f_v+xyf_{uu}+yzf_{vv}$"
+      ]
+    },
+    "i-4": {
+      "distractors": [
+        "$du=f'(r)(x\\,dx+y\\,dy+z\\,dz)$",
+        "$du=\\frac{f'(r)}{2r}(x\\,dx+y\\,dy+z\\,dz)$",
+        "$du=\\frac{f'(r)}r(dx+dy+dz)$"
+      ],
+      "prompt": "在 $r=\\sqrt{x^2+y^2+z^2}>0$ 处，设 $u=f(r)$ 且 $f$ 可微。求 $du$。"
+    },
+    "i-5": {
+      "distractors": [
+        "$0$",
+        "$-1$",
+        "$a+b$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "$\\begin{pmatrix}\\cos x&2xy\\\\-\\sin y&x^2\\end{pmatrix}$",
+        "$\\begin{pmatrix}\\cos x&\\sin y\\\\2xy&x^2\\end{pmatrix}$",
+        "$\\begin{pmatrix}-\\cos x&-\\sin y\\\\x^2&2xy\\end{pmatrix}$"
+      ]
+    },
+    "i-7": {
+      "distractors": [
+        "$(2,1,1),\\,12$",
+        "$(2,1,1)/\\sqrt6,\\,\\sqrt6$",
+        "$(1,2,1)/\\sqrt6,\\,2\\sqrt6$"
+      ]
+    },
+    "i-9": {
+      "distractors": [
+        "$2x+4y+z+2=0$",
+        "$4x+4y-z=0$",
+        "$4x+4y+z=1$"
+      ]
+    },
+    "i-10": {
+      "distractors": [
+        "$(-3,2)$",
+        "$(1,2)$",
+        "$(-3,0)$"
+      ]
+    },
+    "i-11": {
+      "distractors": [
+        "$4a$",
+        "$6a$",
+        "$4a+\\sqrt3a$"
+      ]
+    },
+    "i-12": {
+      "distractors": [
+        "$2$",
+        "$\\sqrt2$",
+        "$\\frac12$"
+      ]
+    },
+    "i-13": {
+      "distractors": [
+        "$\\frac23$",
+        "$2$",
+        "$\\frac83$"
+      ]
+    },
+    "i-14": {
+      "distractors": [
+        "仅关系式①",
+        "仅关系式③",
+        "关系式①、②"
+      ],
+      "correctOption": "仅关系式②"
+    },
+    "i-15": {
+      "distractors": [
+        "$\\frac{1-\\cos1}4$",
+        "$\\frac{1-\\sin1}{12}$",
+        "$\\frac{1-\\cos1}3$"
+      ]
+    },
+    "i-16": {
+      "distractors": [
+        "$\\int_0^{\\pi/4}\\int_0^{\\cos\\theta/\\sin^2\\theta}f(\\rho^2)\\rho\\,d\\rho\\,d\\theta$",
+        "$\\int_{\\pi/4}^{\\pi/2}\\int_0^{\\cos\\theta/\\sin^2\\theta}f(\\rho^2)\\,d\\rho\\,d\\theta$",
+        "$\\int_{\\pi/4}^{\\pi/2}\\int_0^1 f(\\rho^2)\\rho\\,d\\rho\\,d\\theta$"
+      ]
+    },
+    "i-17": {
+      "distractors": [
+        "$\\frac{7\\pi}6$",
+        "$\\frac{3\\pi}2$",
+        "$\\frac{8\\pi}3$"
+      ]
+    },
+    "i-18": {
+      "distractors": [
+        "$\\frac{4\\pi}5$",
+        "$\\frac{8\\pi}3$",
+        "$\\frac{24\\pi}5$"
+      ]
+    },
+    "i-19": {
+      "distractors": [
+        "$\\int_0^{2\\pi}\\int_0^{\\pi/4}\\int_0^1 f(r^2)r^2\\sin\\phi\\,dr\\,d\\phi\\,d\\theta$",
+        "$\\int_0^{2\\pi}\\int_0^{\\pi/4}\\int_0^{1/\\cos\\phi} f(r^2)r^2\\,dr\\,d\\phi\\,d\\theta$",
+        "$\\int_0^{2\\pi}\\int_{\\pi/4}^{\\pi/2}\\int_0^{1/\\cos\\phi} f(r^2)r^2\\sin\\phi\\,dr\\,d\\phi\\,d\\theta$"
+      ]
+    },
+    "i-20": {
+      "distractors": [
+        "$\\frac\\pi3$",
+        "$0$",
+        "$2\\pi$"
+      ]
+    }
+  },
+  "bupt-analysis-2026-spring-final-a": {
+    "ii-1": {
+      "distractors": [
+        "$z_x=yf_u+2f_v,\\,z_{xy}=xyf_{uu}+(2x+3y)f_{uv}+6f_{vv}$",
+        "$z_x=yf_u+2f_v,\\,z_{xy}=f_u+xyf_{uu}+3yf_{uv}+6f_{vv}$",
+        "$z_x=xf_u+3f_v,\\,z_{xy}=f_u+xyf_{uu}+(2x+3y)f_{uv}+6f_{vv}$"
+      ]
+    },
+    "ii-2": {
+      "distractors": [
+        "$z_x=\\frac{z^2}{2xz-y}$",
+        "$z_x=-\\frac{2z}{2xz-y}$",
+        "$z_x=-\\frac{z^2}{2xz+y}$"
+      ]
+    },
+    "iii-1": {
+      "distractors": [
+        "$f(-1,-2,4)=-5$",
+        "$f(-1/2,-1,1/4)=-19/8$",
+        "$f(0,0,-1)=-1/2$"
+      ]
+    },
+    "iii-2": {
+      "distractors": [
+        "$\\pi$",
+        "$\\frac\\pi4$",
+        "$\\frac{\\sqrt5\\,\\pi}2$"
+      ]
+    },
+    "iv": {
+      "distractors": [
+        "$s(x)=(1-x)^{-2}\\ (\\lvert x\\rvert<1),\\,4$",
+        "$s(x)=(1-x)^{-2}\\ (x\\in[-1,1)),\\,3$",
+        "$s(x)=(1-x)^{-1}\\ (\\lvert x\\rvert<1),\\,2$"
+      ]
+    },
+    "v-1": {
+      "distractors": [
+        "$D_1=\\{x^2+y^2\\le4\\},\\,I(D_1)=16\\pi$",
+        "$D_1=\\{x^2+y^2\\le2\\},\\,I(D_1)=6\\pi$",
+        "$D_1=\\{x^2+y^2\\le1\\},\\,I(D_1)=7\\pi/2$"
+      ]
+    },
+    "v-2": {
+      "distractors": [
+        "$-4\\pi$",
+        "$0$",
+        "$2\\pi$"
+      ],
+      "prompt": "沿圆盘 $D_1=\\{x^2+y^2\\le4\\}$ 的边界逆时针走一周，求 $\\mathbf F=(2xy-y^4+3,x^2-4xy^3+x)$ 所做的功。"
+    },
+    "vi": {
+      "distractors": [
+        "$-\\frac\\pi4$",
+        "$\\frac\\pi2$",
+        "$0$"
+      ]
+    },
+    "vii": {
+      "distractors": [
+        "$\\lambda=2,\\,I=7/3$",
+        "$\\lambda=3,\\,I=8$",
+        "$\\lambda=1,\\,I=2$"
+      ]
+    },
+    "viii": {
+      "distractors": [
+        "每个 $a_n\\to0$，因此绝对值级数收敛",
+        "$\\sum a_n$ 等于 $\\int_0^1 f(x)\\,dx$，所以即使不估计绝对值也能认定绝对收敛",
+        "用 $\\max\\lvert f\\rvert/\\sqrt n$ 控制 $\\lvert a_n\\rvert$，并断定 $\\sum n^{-1/2}$ 收敛"
+      ],
+      "prompt": "设 $f$ 在 $[0,1]$ 上连续，$a_n=\\int_{1/\\sqrt{n+1}}^{1/\\sqrt n}f(x)\\,dx$。证明 $\\sum_{n=1}^\\infty a_n$ 绝对收敛。请选择成立的论证。",
+      "correctOption": "设 $M=\\max_{[0,1]}\\lvert f\\rvert$，用 $M(1/\\sqrt n-1/\\sqrt{n+1})$ 控制 $|a_n|$，再将上界逐项相加。"
+    }
+  },
+  "bupt-yuan-analysis-2026-spring-final-a": {
+    "i-1": {
+      "distractors": [
+        "$e^\\pi$",
+        "$e^{-\\pi^2}$",
+        "$1$"
+      ]
+    },
+    "i-2": {
+      "distractors": [
+        "$\\frac{\\cos x}{1-e^z}$",
+        "$\\frac{\\cos x}{e^z}$",
+        "$\\frac{\\sin x}{e^z-1}$"
+      ]
+    },
+    "i-3": {
+      "distractors": [
+        "$(x,y,z)=(0,1,2)+s(1,1,3)$",
+        "$(x,y,z)=(0,1,2)+s(0,2,3)$",
+        "$(x,y,z)=(0,1,2)+s(1,2,1)$"
+      ]
+    },
+    "i-4": {
+      "distractors": [
+        "$(-4,4)$",
+        "$(-1,1)$",
+        "$( -\\sqrt2,\\sqrt2)$"
+      ]
+    },
+    "i-5": {
+      "distractors": [
+        "$\\frac{2e^{-t^3}-e^{-t^2}}{t}$",
+        "$\\frac{3e^{-t^3}-e^{-t^2}}{t}$",
+        "$\\frac{2e^{-t^3}-2e^{-t^2}}{t}$"
+      ]
+    },
+    "i-6": {
+      "distractors": [
+        "$1$",
+        "$8$",
+        "$-3$"
+      ]
+    },
+    "i-7": {
+      "distractors": [
+        "$\\sin1-\\cos1$",
+        "$\\cos1+\\sin1$",
+        "$\\cos1$"
+      ]
+    },
+    "i-8": {
+      "distractors": [
+        "$xf_{uv}+xyf_{vv}$",
+        "$f_u+xf_{uv}+xyf_{vv}$",
+        "$f_v+yf_{uv}+xyf_{vv}$"
+      ]
+    },
+    "i-9": {
+      "distractors": [
+        "$-2\\pi$",
+        "$\\pi$",
+        "$0$"
+      ]
+    },
+    "i-10": {
+      "distractors": [
+        "$2\\pi a(1+a^2/2)$",
+        "$2\\pi a(1+2a^2/3)$",
+        "$2\\pi a(1+a^2)$"
+      ]
+    },
+    "ii": {
+      "distractors": [
+        "$d_{\\max}=6,\\,d_{\\min}=-6$",
+        "$d_{\\max}=2,\\,d_{\\min}=-2$",
+        "$d_{\\max}=4,\\,d_{\\min}=0$"
+      ]
+    },
+    "iii": {
+      "distractors": [
+        "$S(x)=\\frac2\\pi\\sum_{n=1}^\\infty\\frac{\\sin((2n-1)x)}{2n-1},\\,\\frac\\pi4$",
+        "$S(x)=\\frac4\\pi\\sum_{n=1}^\\infty\\frac{\\cos((2n-1)x)}{2n-1},\\,\\frac\\pi4$",
+        "$S(x)=\\frac4\\pi\\sum_{n=1}^\\infty\\frac{\\sin((2n-1)x)}{2n-1},\\,\\frac\\pi2$"
+      ]
+    },
+    "iv": {
+      "distractors": [
+        "$s(x)=x\\ln(1+x^2)-2x^2\\arctan x,\\,\\lvert x\\rvert<1$",
+        "$s(x)=2x^2\\arctan x-x\\ln(1+x^2),\\,\\lvert x\\rvert\\le1$",
+        "$s(x)=x\\ln(1+x^2)-x^2\\arctan x,\\,\\lvert x\\rvert\\le1$"
+      ]
+    },
+    "v": {
+      "distractors": [
+        "$\\frac{\\pi a^4}2$",
+        "$-\\frac{2\\pi a^4}3$",
+        "$\\frac{\\pi a^4}6$"
+      ]
+    },
+    "vi": {
+      "distractors": [
+        "$V=5\\pi/6,\\, S=\\sqrt2\\pi$",
+        "$V=5\\pi/3,\\, S=\\sqrt2\\pi+\\frac\\pi6(5\\sqrt5-1)$",
+        "$V=5\\pi/6,\\, S=\\pi+\\frac\\pi6(5\\sqrt5-1)$"
+      ]
+    },
+    "vii": {
+      "distractors": [
+        "$f(x,y)=y^2$",
+        "$f(x,y)=2x+y^2+1$",
+        "$f(x,y)=2x-y^2-1$"
+      ]
+    },
+    "viii": {
+      "distractors": [
+        "只证明 $a_{n+1}<a_n$，无需证明 $a_n\\to0$ 就能使用交错级数判别法",
+        "由 $a_n/a_{n+1}\\to1$ 直接断定级数绝对收敛",
+        "直接套用 $p$ 级数判别法，理由是 $\\lambda$ 必等于 $a_1$"
+      ],
+      "prompt": "设 $a_n>0$，$\\lim_{n\\to\\infty}n(a_n/a_{n+1}-1)=\\lambda>1$。证明 $\\sum_{n=1}^\\infty(-1)^{n-1}a_n$ 收敛。请选择成立的论证。",
+      "correctOption": "取 $1<p<\\lambda$，对充分大的 $n$，$a_n/a_{n+1}\\ge ((n+1)/n)^p$。逐项相乘得 $a_n=O(n^{-p})$，所以绝对收敛。"
+    },
+    "ix": {
+      "distractors": [
+        "由 $u$ 在边界为零，直接对任意内部点套用边界条件",
+        "沿 $y+x$ 为常数的直线，以 $u_x+u_y$ 作为沿线导数",
+        "沿斜率 $1$ 的直线得到 $v'(t)=0$，理由是 $u$ 在边界为零"
+      ],
+      "prompt": "设 $D$ 为有界闭区域，$u$ 有连续偏导，$u_x+u_y=u$ 且 $u$ 在边界为零。证明 $u$ 在 $D$ 上恒为零。请选择成立的论证。",
+      "correctOption": "沿斜率 $1$ 的直线取 $v(t)=u(x+t,y+t)$。由 $v'=v$ 且该线段端点在边界、函数值为零，得整段上 $v=0$。"
+    }
+  }
+}

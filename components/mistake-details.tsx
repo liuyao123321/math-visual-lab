@@ -11,6 +11,7 @@ import { SolutionStepContent } from "@/components/solution-step-content";
 import { verdictLabels } from "@/lib/handwriting-schema";
 import { masteryLabels } from "@/lib/store";
 import { mistakeDateLabel } from "@/lib/mistake-view";
+import { mistakeSolveHref } from "@/lib/solve-links";
 import type { Mastery, MistakeRecord } from "@/lib/math-schema";
 
 type Edit = Partial<Pick<MistakeRecord, "note" | "errorReason" | "mastery">>;
@@ -25,7 +26,7 @@ export function MistakeDetails({ item, draft, onDraft, onUpdate, onDelete }: { i
   // A successful retry must also save earlier failed edits, not silently discard them.
   function save(patch: Edit) { const next = { note, errorReason: reason, mastery, ...patch }; const saved = onUpdate(item.id, next); setFailed(!saved); onDraft(item.id, saved ? null : next); }
   return <div className="mistake-detail-body">
-    <section aria-label="完整原题"><h3>题目</h3><div className="text-base leading-8"><MathText value={item.question} /></div><p className="mt-3 text-sm text-muted-foreground">{item.questionType} · {item.difficulty} · 已复习 {item.attempts} 次</p><p className="mt-1 text-xs text-muted-foreground">收藏于 {mistakeDateLabel(item.createdAt)}{item.lastPracticedAt ? ` · 最近练习 ${mistakeDateLabel(item.lastPracticedAt)}` : " · 尚未练习"}</p>
+    <section aria-label="完整原题"><h3>题目</h3><a href={mistakeSolveHref(item.id, true)} aria-label={`打开智能答疑：${item.question}`} className="block rounded-sm text-base leading-8 underline decoration-current/35 underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"><MathText value={item.question} /></a><p className="mt-3 text-sm text-muted-foreground">{item.questionType} · {item.difficulty} · 已复习 {item.attempts} 次</p><p className="mt-1 text-xs text-muted-foreground">收藏于 {mistakeDateLabel(item.createdAt)}{item.lastPracticedAt ? ` · 最近练习 ${mistakeDateLabel(item.lastPracticedAt)}` : " · 尚未练习"}</p>
       {item.topics.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{item.topics.map((topic) => <span key={topic} className="rounded bg-muted px-2 py-1 text-xs">{topic}</span>)}</div>}
     </section>
     <section aria-label="编辑错题"><h3>复习记录</h3><div className="grid gap-4 sm:grid-cols-2"><label className="space-y-2 text-sm">错误原因<Input aria-label="错误原因" value={reason} onChange={(event) => { setReason(event.target.value); save({ errorReason: event.target.value }); }} /></label><label className="space-y-2 text-sm">掌握状态<select aria-label="详情掌握状态" className="mistake-native-select w-full" value={mastery} onChange={(event) => { const next = event.target.value as Mastery; setMastery(next); save({ mastery: next }); }}>{Object.entries(masteryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div><label className="mt-4 block space-y-2 text-sm">复习笔记<Textarea aria-label="复习笔记" className="min-h-28" value={note} onChange={(event) => { setNote(event.target.value); save({ note: event.target.value }); }} placeholder="记录新的理解…" /></label>
@@ -42,6 +43,6 @@ export function MistakeDetails({ item, draft, onDraft, onUpdate, onDelete }: { i
       const verdict = item.handwriting?.evaluation?.steps.find((entry) => entry.stepId === step.id);
       return <section className="mt-4 border-t pt-4" key={step.id}><h3>第{index + 1}步 · {verdict ? verdictLabels[verdict.status] : "待检查"}</h3><p className="text-sm leading-7"><MathText value={step.text} /></p>{step.formulas.map((formula, index) => <MathFormula key={index} value={formula} />)}{verdict && <div className="mt-3 space-y-2 text-sm leading-6"><p>依据：<MathText value={verdict.basis} /></p>{verdict.strengths.map((text, index) => <p key={index}>做对的部分：<MathText value={text} /></p>)}{verdict.issues.map((text, index) => <p key={index}>需要检查：<MathText value={text} /></p>)}{verdict.hint && <p>提示：<MathText value={verdict.hint} /></p>}{verdict.suggestedRewrite && <p>建议改写：<MathText value={verdict.suggestedRewrite} /></p>}</div>}</section>;
     })}</details>}
-    <div className="mistake-detail-actions"><Button type="button" variant="ghost" className="text-destructive" onClick={(event) => onDelete(item.id, event.currentTarget)}>删除错题</Button><div className="flex flex-wrap gap-2"><DialogClose asChild><Button variant="outline">关闭详情</Button></DialogClose><Button asChild><a href={`/solve?mistake=${encodeURIComponent(item.id)}`} aria-disabled={failed} onClick={(event) => { if (failed) event.preventDefault(); }}>再次练习</a></Button></div></div>
+    <div className="mistake-detail-actions"><Button type="button" variant="ghost" className="text-destructive" onClick={(event) => onDelete(item.id, event.currentTarget)}>删除错题</Button><div className="flex flex-wrap gap-2"><DialogClose asChild><Button variant="outline">关闭详情</Button></DialogClose><Button asChild><a href={mistakeSolveHref(item.id)} aria-disabled={failed} onClick={(event) => { if (failed) event.preventDefault(); }}>再次练习</a></Button></div></div>
   </div>;
 }

@@ -1,13 +1,8 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { HomeDashboard } from "@/components/home-dashboard";
 
-vi.mock("./use-browser-gsap", () => ({ useBrowserGSAP: vi.fn() }));
-vi.mock("gsap", () => ({ gsap: { registerPlugin: vi.fn() } }));
-beforeEach(() => {
-  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
-});
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(cleanup);
 
 describe("editorial homepage", () => {
   it("shows the two-line headline and one native tutoring action", () => {
@@ -17,7 +12,7 @@ describe("editorial homepage", () => {
     expect(heading.querySelectorAll("[data-home-line]")).toHaveLength(2);
     const action = screen.getByRole("link", { name: "开始答疑" });
     expect(action).toHaveAttribute("href", "/solve");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: "开始答疑" })).toHaveLength(1);
   });
   it("leaves text and camera input in the tutor rather than duplicating them on the landing page", () => {
     render(<HomeDashboard />);
@@ -33,23 +28,24 @@ describe("editorial homepage", () => {
     expect(screen.getByRole("link", { name: "开始答疑" })).not.toHaveAttribute("style");
     expect(heading.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
-  it("labels the scripted film and exposes pause, chapter selection and replay", () => {
+  it("omits the product film, playback controls, and chapter navigation", () => {
     render(<HomeDashboard />);
-    expect(screen.getByText(/演示不发起 AI 请求/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "暂停演示" }));
-    expect(screen.getByRole("button", { name: "播放演示" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "图像验证" }));
-    expect(screen.getByRole("button", { name: "图像验证" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "重播演示" }));
-    expect(screen.getByRole("button", { name: "暂停演示" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "输入问题" })).toHaveAttribute("aria-pressed", "true");
-  });
-  it("uses a complete still and removes playback controls for reduced motion", () => {
-    vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
-    render(<HomeDashboard />);
-    expect(screen.getByText("已按系统偏好显示静态演示")).toBeInTheDocument();
+    expect(screen.queryByText("从一个问题，到一条清晰的思路。")).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "演示播放控制" })).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "演示章节" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "开始答疑" })).toHaveAttribute("href", "/solve");
+  });
+  it("shows the static formula background without either playback button", () => {
+    const { container } = render(<HomeDashboard />);
+    const background = container.querySelector(".home-formula-background");
+    expect(background).toHaveAttribute("aria-hidden", "true");
+    expect(background?.querySelectorAll("textPath")).toHaveLength(12);
+    expect(screen.queryByRole("button", { name: /公式背景|暂停预览|播放预览/ })).not.toBeInTheDocument();
+  });
+  it("exposes one keyboard link to each existing feature", () => {
+    render(<HomeDashboard />);
+    expect(screen.getByRole("link", { name: "数学知识库" })).toHaveAttribute("href", "/knowledge");
+    expect(screen.getByRole("link", { name: "错题集" })).toHaveAttribute("href", "/mistakes");
+    expect(screen.getByRole("link", { name: "学习报告" })).toHaveAttribute("href", "/report");
+    expect(screen.getByRole("link", { name: "专项模拟" })).toHaveAttribute("href", "/practice");
   });
 });

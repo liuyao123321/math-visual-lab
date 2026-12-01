@@ -17,7 +17,7 @@ describe("navigation and formula accessibility", () => {
 
     expect(screen.getAllByRole("link", { name: "首页" })[0]).toHaveAttribute("href", "/");
     expect(screen.getByRole("button", { name: "智能答疑" })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getAllByRole("link", { name: "课程知识检索" }).every((link) => link.getAttribute("href") === "/knowledge")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "数学知识库" }).every((link) => link.getAttribute("href") === "/knowledge")).toBe(true);
     expect(screen.getAllByRole("link", { name: "错题集" })[0]).toHaveAttribute("href", "/mistakes");
     expect(screen.getAllByRole("link", { name: "学习报告" })[0]).toHaveAttribute("href", "/report");
     expect(screen.getAllByRole("link", { name: "专项模拟" }).every((link) => link.getAttribute("href") === "/practice")).toBe(true);
@@ -36,7 +36,7 @@ describe("navigation and formula accessibility", () => {
   it("places feedback immediately before settings in the header tools", () => {
     render(<AppShell><main>content</main></AppShell>);
     const navigation = screen.getByRole("navigation", { name: "主导航" });
-    expect(within(navigation).getAllByRole("link").map((link) => link.textContent)).toEqual(["课程知识检索", "错题集", "学习报告", "专项模拟"]);
+    expect(within(navigation).getAllByRole("link").map((link) => link.textContent)).toEqual(["数学知识库", "错题集", "学习报告", "专项模拟"]);
     expect(within(navigation).getByRole("button", { name: "智能答疑" })).toBeInTheDocument();
     const tools = screen.getByRole("navigation", { name: "网站工具" });
     expect(within(tools).getAllByRole("link").map((link) => link.textContent)).toEqual(["问题反馈", "设置"]);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import catalog from "@/data/knowledge/textbooks.json";
-import { localTextbookIdSchema } from "./rag/schema";
+import { localTextbookIdSchema, serverTextbookId } from "./rag/schema";
 import { readPersonalLibrary } from "./personal-library";
 
 export const textbookCatalog = z.object({ version: z.literal(1), textbooks: z.array(z.object({
@@ -14,7 +14,7 @@ export const textbookCatalog = z.object({ version: z.literal(1), textbooks: z.ar
   }
 }).parse(catalog);
 export const availableTextbooks = textbookCatalog.textbooks.filter((book) => book.status === "available");
-export const textbookIdsSchema = z.array(z.string().refine((id) => availableTextbooks.some((book) => book.id === id) || localTextbookIdSchema.safeParse(id).success, "教材不存在或尚未收录"))
+export const textbookIdsSchema = z.array(z.string().refine((id) => availableTextbooks.some((book) => book.id === id) || serverTextbookId.test(id) || localTextbookIdSchema.safeParse(id).success, "教材不存在或尚未收录"))
   .min(1).max(10).refine((ids) => new Set(ids).size === ids.length, "不能重复选择同一本教材");
 
 export function textbookSourceIds(ids?: string[]): Set<string> | undefined {
@@ -27,7 +27,7 @@ export function filterTextbookCards<T extends { sourceId: string }>(cards: T[], 
 }
 
 export const TEXTBOOK_SELECTION_KEY = "mathlab.textbook-selection.v1";
-const preferenceSchema = z.object({ version: z.literal(1), textbookId: z.string().refine((id) => id === "all" || availableTextbooks.some((book) => book.id === id) || readPersonalLibrary().books.some((book) => book.id === id)) });
+const preferenceSchema = z.object({ version: z.literal(1), textbookId: z.string().refine((id) => id === "all" || serverTextbookId.test(id) || availableTextbooks.some((book) => book.id === id) || readPersonalLibrary().books.some((book) => book.id === id && !book.ocrDraft)) });
 export function readTextbookSelection(): string {
   try {
     if (typeof window === "undefined") return "all";

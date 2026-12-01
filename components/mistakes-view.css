@@ -15,8 +15,18 @@
 .mistakes-active-filters button { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; max-width: 100%; padding: .4rem .65rem; border-radius: .5rem; background: var(--secondary); font-size: .75rem; color: var(--secondary-foreground); }
 .mistakes-active-filters button span { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mistakes-active-filters button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.mistakes-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.75rem; align-items: stretch; }
-.mistake-card { --mistake-ground: #21473d; --mistake-ink: #f4f5ec; --mistake-secondary: #c6d8cf; --foreground: var(--mistake-ink); --muted: color-mix(in srgb, var(--mistake-ink) 9%, var(--mistake-ground)); --muted-foreground: var(--mistake-secondary); --border: color-mix(in srgb, var(--mistake-ink) 22%, var(--mistake-ground)); display: flex; min-width: 0; min-height: 330px; flex-direction: column; border-radius: 28px; padding: 1.5rem; background: var(--mistake-ground); color: var(--mistake-ink); transition: transform 180ms ease; }
+.mistake-subjects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.75rem; }
+.mistake-course-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.5rem; }
+.mistake-course-heading h2 { font-size: 1.25rem; font-weight: 600; outline-offset: .25rem; }
+.mistakes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: .9rem; align-items: stretch; }
+.mistake-subject-entry, .mistake-card { --mistake-ground: #21473d; --mistake-ink: #f4f5ec; --mistake-secondary: #c6d8cf; background: var(--mistake-ground); color: var(--mistake-ink); border-radius: 1rem; min-width: 0; }
+.mistake-subject-entry { display: flex; flex-direction: column; gap: .6rem; padding: 1.15rem; text-align: left; cursor: pointer; transition: transform 180ms ease; }
+.mistake-subject-entry:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.mistake-subject-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: 1.15rem; font-weight: 600; }
+.mistake-subject-heading svg { flex-shrink: 0; color: var(--mistake-secondary); }
+.mistake-subject-entry img { width: 100%; height: auto; aspect-ratio: 2.5; object-fit: contain; }
+.mistake-subject-count { margin-top: auto; color: var(--mistake-secondary); font-size: .8rem; }
+.mistake-card { --foreground: var(--mistake-ink); --muted: color-mix(in srgb, var(--mistake-ink) 9%, var(--mistake-ground)); --muted-foreground: var(--mistake-secondary); --border: color-mix(in srgb, var(--mistake-ink) 22%, var(--mistake-ground)); display: flex; min-height: 10.5rem; flex-direction: column; padding: 1rem 1.15rem; transition: transform 180ms ease; }
 .mistake-card--navy { --mistake-ground: #1c3749; --mistake-secondary: #c4d5e2; }
 .mistake-card--plum { --mistake-ground: #472c48; --mistake-secondary: #ddcbdc; }
 .mistake-card--paper { --mistake-ground: #f1ece5; --mistake-ink: #302b26; --mistake-secondary: #6b5c4e; }
@@ -25,15 +35,15 @@
 .mistake-card-difficulty { margin-left: auto; font-size: .75rem; }
 .mistake-card .mistake-card-more { width: 44px; height: 44px; margin: -.5rem -.5rem -.5rem .2rem; color: var(--mistake-ink); background: transparent; }
 .mistake-card .mistake-card-more:hover, .mistake-card .mistake-card-more[data-state=open] { background: color-mix(in srgb, var(--mistake-ink) 12%, transparent); }
-.mistake-card-question { min-width: 0; margin: 1.5rem 0 2.5rem; font-family: var(--font-sans); font-size: 1.25rem; font-weight: 500; line-height: 1.65; text-wrap: pretty; }
-.mistake-card-question button { display: block; width: 100%; min-width: 0; border-radius: .3rem; text-align: left; font: inherit; color: inherit; overflow-wrap: anywhere; }
-.mistake-card-question button:focus-visible, .mistake-card .mistake-card-more:focus-visible { outline: 2px solid var(--mistake-ink); outline-offset: 5px; }
-.mistake-card-question .math-formula { font-size: .95em; }
-.mistake-card-question .math-formula--block { box-shadow: none; padding: .5rem; }
+.mistake-card-question { min-width: 0; margin: .65rem 0 .9rem; font-family: var(--font-sans); font-size: 1rem; font-weight: 500; line-height: 1.65; }
+.mistake-card-question a { display: block; width: 100%; min-width: 0; border-radius: .3rem; text-align: left; font: inherit; color: inherit; overflow-wrap: anywhere; }
+.mistake-card-question a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.mistake-question-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; }
+.mistake-card-question a:focus-visible, .mistake-card .mistake-card-more:focus-visible { outline: 2px solid var(--mistake-ink); outline-offset: 5px; }
+.mistake-card-question .math-formula { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; font-size: .95em; }
 .mistake-card-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-top: auto; }
-.mistake-card-subject { max-width: 100%; overflow-wrap: anywhere; background: color-mix(in srgb, var(--mistake-ink) 13%, transparent); color: var(--mistake-ink); border-radius: .45rem; padding: .35rem .6rem; font-size: .75rem; }
-.mistake-card-mastery { color: var(--mistake-secondary); font-size: .75rem; }
-.mistake-card-date { margin-top: .8rem; color: var(--mistake-secondary); font-size: .7rem; font-variant-numeric: tabular-nums; }
+.mistake-card-mastery { background: color-mix(in srgb, var(--mistake-ink) 13%, transparent); border-radius: .35rem; padding: .2rem .4rem; font-size: .75rem; }
+.mistake-card-date { color: var(--mistake-secondary); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .mistake-card ::selection { color: var(--mistake-ground); background: var(--mistake-ink); }
 .mistake-filter-dimension { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; gap: 1rem; padding: .6rem .75rem; border-radius: .5rem; text-align: left; font-size: .85rem; }
 .mistake-filter-dimension small { display: block; max-width: 245px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: .2rem; color: var(--muted-foreground); font-size: .75rem; }
@@ -48,6 +58,17 @@
 .mistake-detail-analysis { padding-top: 1.25rem; border-top: 1px solid var(--border); }
 .mistake-detail-analysis > summary { cursor: pointer; font-size: .95rem; font-weight: 500; }
 .mistake-detail-actions { position: sticky; bottom: -1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin-top: 2rem; padding: 1rem 0; background: var(--background); border-top: 1px solid var(--border); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) { .mistake-card:hover { transform: translateY(-2px); } }
-@media (max-width: 1023px) { .mistakes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 639px) { .mistakes-page { padding: 1.5rem 1rem 3rem; } .mistakes-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .mistakes-tools { width: 100%; } .mistakes-sort { flex-wrap: wrap; flex: 1; } .mistakes-sort select { max-width: 100%; } .mistake-card { min-height: 300px; padding: 1.4rem; } .mistakes-title h1 { font-size: 1.5rem; } }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .mistake-card:hover, .mistake-subject-entry:hover { transform: translateY(-2px); } }
+@media (max-width: 639px) {
+  .mistakes-page { padding: 1.5rem 1rem 3rem; }
+  .mistake-subjects { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .mistake-subject-entry img { max-height: 7rem; }
+  .mistakes-grid { gap: .6rem; }
+  .mistakes-tools { width: 100%; }
+  .mistakes-sort { flex-wrap: wrap; flex: 1; }
+  .mistakes-sort select { max-width: 100%; }
+  .mistake-card { padding: .75rem; }
+  .mistake-card-bottom { column-gap: .45rem; row-gap: .25rem; }
+  .mistake-card-question { font-size: .875rem; }
+  .mistakes-title h1 { font-size: 1.5rem; }
+}

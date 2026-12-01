@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { explainResultSchema, explanationModeSchema, explanationSelectionSchema, practiceResultSchema, solveResultSchema, tutoringStyleSchema, understandingCheckSchema, understandingFeedbackSchema } from "@/lib/math-schema";
+import { explainResultSchema, explanationModeSchema, explanationSelectionSchema, practiceResultSchema, solveResultSchema, tutoringStyleSchema } from "@/lib/math-schema";
 import { clarificationDraftSchema } from "@/lib/question-clarification";
 import { photoWorkSchema } from "./photo-tutoring";
+import { correctSolveSubject } from "./question-subject";
 
 export const SOLVE_SESSION_KEY = "mathlab.solve-session.v1";
 const maxSnapshotCharacters = 250_000;
@@ -28,10 +29,8 @@ export const solveSessionSchema = z.object({
   detailReason: z.string().max(20000),
   detail: explainResultSchema.nullable(),
   practice: practiceResultSchema.nullable(),
-  understandingCheck: understandingCheckSchema.nullable(),
-  checkAnswer: z.string().max(20000),
-  checkFeedback: understandingFeedbackSchema.nullable(),
-  pendingAction: z.enum(["", "solve", "detail", "practice", "check", "evaluate"]),
+  pendingAction: z.enum(["", "solve", "detail", "practice", "check", "evaluate"])
+    .transform((action) => action === "check" || action === "evaluate" ? "" : action),
   hadPhoto: z.boolean(),
   clarificationDraft: clarificationDraftSchema.optional(),
   answerMethod: z.enum(["standard", "handwriting"]).optional(),
@@ -46,7 +45,10 @@ export function readSolveSession(): SolveSession | null {
     const raw = sessionStorage.getItem(SOLVE_SESSION_KEY);
     if (!raw || raw.length > maxSnapshotCharacters) return null;
     const parsed = solveSessionSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
+    if (!parsed.success) return null;
+    const snapshot = parsed.data;
+    if (snapshot.solution?.status === "solved") snapshot.solution = correctSolveSubject(snapshot.solution);
+    return snapshot;
   } catch { return null; }
 }
 

@@ -21,7 +21,15 @@ type ModelContext = {
 function RuntimeBridge() {
   const hydrate = useMathLabStore((state) => state.hydrate);
   const hydrateLearning = useLearningStore((state) => state.hydrate);
-  useEffect(() => { hydrate(); hydrateLearning(); }, [hydrate, hydrateLearning]);
+  useEffect(() => {
+    hydrate();
+    hydrateLearning();
+    const restoreLearning = (event: PageTransitionEvent) => {
+      if (event.persisted) useLearningStore.getState().restore();
+    };
+    window.addEventListener("pageshow", restoreLearning);
+    return () => window.removeEventListener("pageshow", restoreLearning);
+  }, [hydrate, hydrateLearning]);
 
   useEffect(() => {
     const context = (document as Document & { modelContext?: ModelContext }).modelContext;

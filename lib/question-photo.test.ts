@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { readQuestionPhoto, validateQuestionPhoto, maxQuestionImageBytes } from "./question-photo";
+import { readQuestionPhoto, validateQuestionPhoto, maxQuestionImageBytes, photoCropPixels, photoSelection } from "./question-photo";
 
 describe("question photo input", () => {
+  it("maps a reverse drag to original image pixels and clamps points outside the image", () => {
+    const selection = photoSelection({ x: 0.75, y: 1.2 }, { x: -0.1, y: 0.25 });
+    expect(photoCropPixels(selection, 1200, 1600)).toEqual({ x: 0, y: 400, width: 900, height: 1200 });
+  });
   it("reads a supported image as a correctly typed data URL", async () => {
     await expect(readQuestionPhoto(new File(["test image"], "question.png", { type: "image/png" }))).resolves.toMatch(/^data:image\/png;base64,/);
   });

@@ -1,10 +1,12 @@
 import rawCorpus from "@/data/knowledge/derivatives.json";
 import rawVectors from "@/data/rag-index/vectors.json";
-import { corpusSchema, type EvidenceCard, type RagSnapshot, type PersonalExcerpt } from "./schema";
+import { corpusSchema, serverTextbookId, type EvidenceCard, type RagSnapshot, type PersonalExcerpt } from "./schema";
 import { mergePersonalEvidence } from "@/lib/personal-library";
 import { createBm25, reciprocalRankFusion, type RankedHit } from "./bm25";
 import { inKnowledgeScope } from "./tokenize";
 import { filterTextbookCards, textbookSourceIds } from "@/lib/textbooks";
+import { readServerCards } from "@server-textbook-store";
+import { expandCourseGraph } from "./course-graph";
 
 export const knowledgeCorpus = corpusSchema.parse(rawCorpus);
 export const knowledgeCards: EvidenceCard[] = knowledgeCorpus.cards.filter((card) => card.reviewStatus !== "draft")
@@ -21,6 +23,8 @@ export type RetrievalResult = { snapshot: RagSnapshot; ranking: RankedHit[] };
 export type RetrievalOptions = {
   personalExcerpts?: PersonalExcerpt[];
   textbookIds?: string[];
+  includeExercises?: boolean;
+  expandGraph?: boolean;
   mode?: "text" | "vector" | "hybrid"; deadline?: number; embeddingUrl?: string;
   fetcher?: typeof fetch; index?: VectorIndex;
 };
@@ -72,16 +76,14 @@ async function vectorSearch(query: string, options: RetrievalOptions, index: Vec
   } finally { clearTimeout(timer); }
 }
 
-async function retrieveCourseKnowledge(query: string, options: RetrievalOptions = {}): Promise<RetrievalResult> {
+async function retrieveCourseKnowledge(query: string, options: RetrievalOptions, candidates: EvidenceCard[]): Promise<RetrievalResult> {
   const started = Date.now();
-  const sources = textbookSourceIds(options.textbookIds);
-  const candidates = filterTextbookCards(knowledgeCards, sources);
-  const allowedIds = sources ? new Set(candidates.map((card) => card.id)) : undefined;
+  const allowedIds = candidates.length < knowledgeCards.length ? new Set(candidates.map((card) => card.id)) : undefined;
   const snapshot: RagSnapshot = { version: 1, knowledgeBaseVersion: knowledgeCorpus.version, status: "no_match",
     retrievalMode: "none", vectorStatus: "not_requested", cards: [], usedKnowledgeIds: [], retrievalMs: 0,
-    message: "当前知识库覆盖导数、单调性与极值，本题尚未检索到可靠课程依据。",
+    message: "未在已收录教材中找到相关的已核对条目。",
     ...(options.textbookIds ? { textbookIds: options.textbookIds } : {}) };
-  if (!candidates.length) { snapshot.message = "所选教材未找到可用的匹配资料，不会改用其他教材。"; return { snapshot, ranking: [] }; }
+  if (!candidates.length) return { snapshot, ranking: [] };
   if (!inKnowledgeScope(query)) return { snapshot, ranking: [] };
   const lexical = candidates.length === knowledgeCards.length ? lexicalSearch(query) : createBm25(candidates.map((card) => ({ id: card.id, text: searchText(card) })))(query);
   let dense: RankedHit[] = [];
@@ -108,9 +110,36 @@ async function retrieveCourseKnowledge(query: string, options: RetrievalOptions 
 
 export async function retrieveKnowledge(query: string, options: RetrievalOptions = {}): Promise<RetrievalResult> {
   const started = Date.now();
-  const base = await retrieveCourseKnowledge(query, options);
-  if (!options.personalExcerpts?.length) return base;
-  const snapshot = mergePersonalEvidence(base.snapshot, query, options.personalExcerpts.filter((item) => item.structured?.category !== "exercise"), options.textbookIds);
-  snapshot.retrievalMs = Date.now() - started;
-  return { snapshot, ranking: snapshot.cards.map((card, index) => ({ id: card.id, score: 1 / (index + 1) })) };
+  const bundled = filterTextbookCards(knowledgeCards, textbookSourceIds(options.textbookIds));
+  const base = await retrieveCourseKnowledge(query, options, bundled);
+  const serverIds = options.textbookIds?.filter((id) => serverTextbookId.test(id));
+  const server = await readServerCards(serverIds, !options.includeExercises);
+  if (server.length) {
+    const byId = new Map([...base.snapshot.cards, ...server].map((card) => [card.id, card]));
+    const rank = createBm25(server.map((card) => ({ id: card.id, text: searchText(card) })))(query);
+    if (rank.length) {
+      base.ranking = reciprocalRankFusion([base.ranking, rank]);
+      base.snapshot.cards = base.ranking.flatMap(({ id }) => byId.has(id) ? [byId.get(id)!] : []);
+      base.snapshot.status = "matched";
+      if (base.snapshot.retrievalMode !== "text" && base.snapshot.retrievalMode !== "none") base.snapshot.retrievalMode = "hybrid";
+      else base.snapshot.retrievalMode = "text";
+      base.snapshot.message = "已检索课程资料；数据库教材使用关键词检索，引用及适用条件请对照来源。";
+      base.snapshot.retrievalMs = Date.now() - started;
+    } else if (!base.snapshot.cards.length) {
+      base.snapshot.message = "已检索所选教材，未找到相关的已核对条目。";
+    }
+  }
+  if (options.personalExcerpts?.length) {
+    const snapshot = mergePersonalEvidence(base.snapshot, query, options.personalExcerpts.filter((item) => item.structured?.category !== "exercise"), options.textbookIds);
+    base.snapshot = { ...snapshot, retrievalMs: Date.now() - started };
+    base.ranking = snapshot.cards.map((card, index) => ({ id: card.id, score: 1 / (index + 1) }));
+  }
+  if (options.expandGraph) {
+    const expanded = expandCourseGraph(base.snapshot.cards, [...bundled, ...server], query);
+    if (expanded) {
+      base.snapshot = { ...base.snapshot, ...expanded, retrievalMs: Date.now() - started };
+      base.ranking = expanded.cards.map((card, index) => ({ id: card.id, score: 1 / (index + 1) }));
+    }
+  }
+  return base;
 }

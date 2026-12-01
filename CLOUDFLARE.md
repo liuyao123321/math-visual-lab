@@ -43,6 +43,15 @@ npm run deploy:cloudflare
 - 错题、个人教材和学习记录仍在各访问者浏览器内。公网域名与localhost的存储隔离，不自动迁移。
 - 首次独立发布不配置运营后台签名密钥或管理员白名单，后台保持未配置。统计、反馈需要真实D1的`DB`绑定、现有迁移及适合独立Cloudflare部署的管理员认证。不能在公开Worker上直接信任原Sites的身份请求头，详见`OPERATIONS.md`。
 
+## 配置站点免费答疑
+
+新访客默认选择智谱 GLM。维护者启用共享额度后，访客可直接提交题目。已有的服务选择和个人密钥分别保留。
+
+- Windows 本地开发在 `.env.local` 写入 `MATHLAB_FREE_GLM_API_KEY`，重启开发服务。使用本地 Cloudflare Worker 时把该变量配置为 Wrangler 的开发密钥。
+- 线上 Worker 在目标站点的 Secrets 中设置 `MATHLAB_FREE_GLM_API_KEY`。独立 Worker 也可在已生成发布配置并确认目标账户后运行 `npx wrangler secret put MATHLAB_FREE_GLM_API_KEY --config dist/server/wrangler.public.json`。
+- Workers 共享调用使用 Vite 配置生成的两个 Rate Limiting 绑定。每个网络地址每分钟 6 个请求，每个 Cloudflare 地点每分钟最多 30 个共享请求。站点级上限按地点计数。Windows 单进程开发服务统一每分钟 6 个请求。
+- 个人密钥优先。智谱共享调用仅使用 `glm-4.7-flash` 和 `glm-4.6v-flash`，额度或限流错误会直接反馈。千问、豆包和混元按相应账号计费，使用者在设置里分别填入密钥。千问另需北京地域的百炼业务空间 ID。
+
 ## 2026-10-27 准备记录
 
 生产构建、TypeScript检查与Wrangler dry-run通过。实际上传仍需账户本人完成OAuth登录；未获得授权时不创建云端资源，不声称网站已经公开发布。

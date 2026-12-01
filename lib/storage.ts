@@ -1,5 +1,7 @@
 import { legacyUserSettingsSchema, mistakeRecordSchema, understandingAttemptSchema, userSettingsSchema, type MistakeRecord, type UnderstandingAttempt, type UserSettings } from "@/lib/math-schema";
 import { z } from "zod";
+import { correctMistakeSubject } from "@/lib/question-subject";
+import { defaultTutorProvider, isTutorProvider, type TutorProvider } from "@/lib/tutor-providers";
 
 export const STORAGE_KEYS = {
   mistakes: "mathlab.mistakes.v1",
@@ -7,6 +9,8 @@ export const STORAGE_KEYS = {
   legacySettings: "mathlab.settings.v1",
   understandingAttempts: "mathlab.understanding-attempts.v1",
   apiKey: "mathlab.deepseek-key.v1",
+  tutorProvider: "mathlab.tutor-provider.v1",
+  qwenWorkspace: "mathlab.qwen-workspace.v1",
 } as const;
 
 export const defaultLearnerProfile: UserSettings["learnerProfile"] = {
@@ -38,7 +42,7 @@ function readJson<T>(key: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>, f
 }
 
 export function readMistakes(): MistakeRecord[] {
-  return readJson(STORAGE_KEYS.mistakes, z.array(mistakeRecordSchema), []);
+  return readJson(STORAGE_KEYS.mistakes, z.array(mistakeRecordSchema), []).map(correctMistakeSubject);
 }
 
 export function writeMistakes(records: MistakeRecord[]) {
@@ -83,14 +87,39 @@ export function writeUnderstandingAttempts(attempts: UnderstandingAttempt[]) {
   window.localStorage.setItem(STORAGE_KEYS.understandingAttempts, JSON.stringify(attempts.slice(0, 100)));
 }
 
-export function getApiKey() {
-  if (typeof window === "undefined") return "";
-  return window.localStorage.getItem(STORAGE_KEYS.apiKey) ?? "";
+export function getTutorProvider(): TutorProvider {
+  if (typeof window === "undefined") return defaultTutorProvider;
+  const value = window.localStorage.getItem(STORAGE_KEYS.tutorProvider);
+  return isTutorProvider(value) ? value : defaultTutorProvider;
 }
 
-export function setApiKey(value: string) {
+export function setTutorProvider(provider: TutorProvider) {
+  window.localStorage.setItem(STORAGE_KEYS.tutorProvider, provider);
+  window.dispatchEvent(new Event("mathlab:key-change"));
+}
+
+function apiKeyStorageKey(provider: TutorProvider) {
+  return provider === "deepseek" ? STORAGE_KEYS.apiKey : `mathlab.${provider}-key.v1`;
+}
+
+export function getQwenWorkspace() {
+  return typeof window === "undefined" ? "" : window.localStorage.getItem(STORAGE_KEYS.qwenWorkspace) ?? "";
+}
+
+export function setQwenWorkspace(value: string) {
+  const workspace = value.trim();
+  if (workspace) window.localStorage.setItem(STORAGE_KEYS.qwenWorkspace, workspace);
+  else window.localStorage.removeItem(STORAGE_KEYS.qwenWorkspace);
+}
+
+export function getApiKey(provider = getTutorProvider()) {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(apiKeyStorageKey(provider)) ?? "";
+}
+
+export function setApiKey(value: string, provider = getTutorProvider()) {
   const trimmed = value.trim();
-  if (trimmed) window.localStorage.setItem(STORAGE_KEYS.apiKey, trimmed);
-  else window.localStorage.removeItem(STORAGE_KEYS.apiKey);
+  if (trimmed) window.localStorage.setItem(apiKeyStorageKey(provider), trimmed);
+  else window.localStorage.removeItem(apiKeyStorageKey(provider));
   window.dispatchEvent(new Event("mathlab:key-change"));
 }

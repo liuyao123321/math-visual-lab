@@ -33,6 +33,16 @@ if (config.d1_databases?.some((db) => db.database_id === "00000000-0000-4000-800
 // Retain the framework's generated module rules and asset paths. Write beside
 // the generated config so relative paths still resolve, without changing Sites.
 const publicConfig = path.join(root, "dist/server/wrangler.public.json");
-await writeFile(publicConfig, JSON.stringify({ ...config, name: "math-visual-lab", workers_dev: true }, null, 2));
-await run("node_modules/wrangler/bin/wrangler.js", ["deploy", "--config", publicConfig,
+const textbookDatabase = {
+  binding: "TEXTBOOK_DB",
+  database_name: "math-visual-lab-textbooks",
+  database_id: "f3e35a98-02ed-4e3b-ac8f-bba7275f596c",
+};
+await writeFile(publicConfig, JSON.stringify({
+  ...config,
+  name: "math-visual-lab",
+  workers_dev: true,
+  d1_databases: [...(config.d1_databases ?? []), textbookDatabase],
+}, null, 2));
+await run("node_modules/wrangler/bin/wrangler.js", ["deploy", "--config", publicConfig, "--keep-vars", "--strict",
   ...(flags.has("--dry-run") ? ["--dry-run"] : [])]);

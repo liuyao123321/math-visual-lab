@@ -1,26 +1,12 @@
-"use client";
-
-import { useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { useBrowserGSAP } from "./use-browser-gsap";
-import { HomeProductDemo } from "@/components/home-product-demo";
-
+import { HomeFormulaBackground } from "@/components/home-formula-background";
+import { HomeFeatureGallery } from "@/components/home-feature-gallery";
 
 export function HomeDashboard() {
-  const hero = useRef<HTMLElement>(null);
-  useBrowserGSAP((gsap) => {
-    const media = gsap.matchMedia();
-    // Without motion or JavaScript, the content remains in its readable final state.
-    media.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.from("[data-home-line]", { y: 22, opacity: 0, stagger: 0.1, duration: 0.65, ease: "power2.out", clearProps: "all" });
-      gsap.from("[data-home-action]", { y: 10, opacity: 0, duration: 0.5, delay: 0.22, ease: "power2.out", clearProps: "all" });
-    });
-    return () => media.revert();
-  }, { scope: hero });
-
   return (
     <main className="home-page w-full max-w-full overflow-x-hidden" aria-labelledby="home-heading">
-      <section ref={hero} className="home-hero">
+      <HomeFormulaBackground />
+      <section className="home-hero">
         <h1 id="home-heading" className="home-headline mx-auto w-full max-w-6xl">
           <span data-home-line>把每一道难题，</span>
           <span data-home-line className="home-headline-last">变成真正的理解。
@@ -34,7 +20,7 @@ export function HomeDashboard() {
           <a href="/solve" className="home-start">开始答疑<ArrowUpRight aria-hidden="true" className="size-5" /></a>
         </div>
       </section>
-      <HomeProductDemo />
+      <HomeFeatureGallery />
     </main>
   );
 }

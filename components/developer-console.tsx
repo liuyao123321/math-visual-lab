@@ -15,7 +15,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 const dateTime = (value: number) => new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Shanghai" }).format(value);
-const featureLabels: Record<string, string> = { mistake_saved: "收藏错题", practice_submitted: "提交专项模拟", solve: "文字解题", "photo-tutor": "图片答疑", "knowledge-search": "课程知识检索", "explain-step": "专属步骤讲解", "similar-practice": "相似练习", "generate-check": "生成理解检查", "evaluate-answer": "评价回答", "generate-paper": "生成模拟卷", "analyze-material": "整理资料", "multi-method": "一题多解", "recognize-work": "识别手写过程", "evaluate-work": "检查手写过程", "work-hint": "过程提示" };
+const featureLabels: Record<string, string> = { mistake_saved: "收藏错题", practice_submitted: "提交专项模拟", solve: "文字解题", "photo-tutor": "图片答疑", "knowledge-search": "数学知识库", "explain-step": "专属步骤讲解", "similar-practice": "相似练习", "generate-check": "生成理解检查", "evaluate-answer": "评价回答", "generate-paper": "生成模拟卷", "analyze-material": "整理资料", "multi-method": "一题多解", "recognize-work": "识别手写过程", "evaluate-work": "检查手写过程", "work-hint": "过程提示" };
 
 function Statistics({ data }: { data: Stats }) {
   const cards = [

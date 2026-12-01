@@ -11,8 +11,8 @@ INDEX_PATH = ROOT / "data" / "rag-index" / "vectors.json"
 CORPUS_PATH = ROOT / "data" / "knowledge" / "derivatives.json"
 
 
-def load_corpus():
-    corpus = json.loads(CORPUS_PATH.read_text(encoding="utf-8"))
+def load_corpus(path=CORPUS_PATH):
+    corpus = json.loads(path.read_text(encoding="utf-8"))
     canonical = json.dumps(corpus, ensure_ascii=False, separators=(",", ":"))
     return corpus, hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 

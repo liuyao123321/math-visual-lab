@@ -64,7 +64,7 @@ export function mistakeFilterOptions(records: readonly MistakeRecord[]) {
     reasons: unique(records.map((item) => normalizeMistakeValue(item.errorReason))) };
 }
 export function mistakePalette(subject: string): "forest" | "navy" | "plum" | "paper" {
-  const palettes = new Map<string, "forest" | "navy" | "plum">([["高等数学", "forest"], ["线性代数", "navy"], ["概率统计", "plum"]]);
+  const palettes = new Map<string, "forest" | "navy" | "plum">([["高等数学", "forest"], ["线性代数", "navy"], ["概率统计", "plum"], ["概率论", "plum"], ["概率论与数理统计", "plum"]]);
   return palettes.get(mistakeSubject(subject)) ?? "paper";
 }
 export function mistakeDateLabel(value: string) {

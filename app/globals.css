@@ -108,7 +108,6 @@ body > .dragcover { z-index: 30 !important; }
 @media (hover: hover) { .tutor-mode-link:hover .tutor-mode-symbol { transform: translateY(-1px); } .tutor-mode-link:hover .tutor-mode-arrow { transform: translate(2px, -2px); } }
 .tutor-preview { position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 1rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--muted); text-align: left; font-weight: 400; }
 .tutor-preview-heading { display: flex; justify-content: space-between; align-items: center; gap: .75rem; font-size: .85rem; font-weight: 500; }
-.tutor-preview-demo-note { color: var(--muted-foreground); font-size: .65rem; font-weight: 400; }
 .tutor-preview-question { display: flex; flex-direction: column; gap: .45rem; margin: 1rem 0 .75rem; color: var(--muted-foreground); font-size: .75rem; }
 .tutor-preview-question .math-formula { color: var(--foreground); font-size: 1.05rem; }
 .tutor-preview-scene { min-width: 0; min-height: 208px; }

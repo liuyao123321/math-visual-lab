@@ -8,8 +8,11 @@ import { recognition } from "@/testdata/handwriting";
 import type { SolveResult } from "@/lib/math-schema";
 import type { HandwritingRecognition } from "@/lib/handwriting-schema";
 const image = "data:image/png;base64,iVBORw0KGgo=";
-const req = (patch: object = {}) => new NextRequest("http://localhost/api/tutor", {
-  method: "POST", headers: { Authorization: "Bearer test-fixture-not-real", "Content-Type": "application/json" },
+const req = (patch: object = {}, provider = "deepseek") => new NextRequest("http://localhost/api/tutor", {
+  method: "POST", headers: {
+    Authorization: "Bearer test-fixture-not-real", "Content-Type": "application/json", "X-MathLab-Provider": provider,
+    ...(provider === "qwen" ? { "X-MathLab-Qwen-Workspace": "llm-test123" } : {}),
+  },
   body: JSON.stringify({ action: "photo-tutor", question: "", imageDataUrl: image, ...patch }),
 });
 const upstream = (data: unknown) => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(data) } }] }));
@@ -21,6 +24,46 @@ const assessment = { classification: "complete", normalizedQuestion: examples[0]
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("unified photo tutoring proxy (mock provider)", () => {
+  it.each([
+    ["qwen", "https://llm-test123.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions", "qwen3.8-flash", "qwen3.8-flash"],
+    ["doubao", "https://ark.cn-beijing.volces.com/api/v3/chat/completions", "doubao-seed-2-0-lite-260428", "doubao-seed-2-0-lite-260428"],
+    ["hunyuan", "https://api.hunyuan.cloud.tencent.com/v1/chat/completions", "hunyuan-vision-1.5-instruct", "hunyuan-a13b"],
+  ])("routes %s photos through vision recognition and text-only solving", async (provider, endpoint, visionModel, textModel) => {
+    const mock = vi.fn().mockResolvedValueOnce(upstream({ kind: "question", assessment })).mockResolvedValueOnce(upstream(examples[0]));
+    vi.stubGlobal("fetch", mock);
+    expect((await POST(req({}, provider))).status).toBe(200);
+    expect(mock).toHaveBeenCalledTimes(2);
+    const [vision, text] = mock.mock.calls.map(([url, init]) => {
+      expect(url).toBe(endpoint);
+      expect(init.headers.Authorization).toBe("Bearer test-fixture-not-real");
+      return JSON.parse(init.body);
+    });
+    expect(vision.model).toBe(visionModel);
+    expect(vision.messages[1].content).toContainEqual({ type: "image_url", image_url: { url: image } });
+    expect(text.model).toBe(textModel);
+    expect(JSON.stringify(text)).not.toContain(image);
+    if (provider === "qwen") expect(vision).toMatchObject({ enable_thinking: false, response_format: { type: "json_object" } });
+    if (provider === "doubao") expect(vision).toMatchObject({ thinking: { type: "disabled" }, max_completion_tokens: 6000, response_format: { type: "json_object" } });
+    if (provider === "hunyuan") expect(vision.response_format).toBeUndefined();
+  });
+
+  it("uses the free GLM vision model for recognition and the free text model for solving", async () => {
+    const reply = "```json\n" + JSON.stringify({ kind: "question", assessment }) + "\n```";
+    const mock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ choices: [{ message: { content: reply } }] })))
+      .mockResolvedValueOnce(upstream(examples[0]));
+    vi.stubGlobal("fetch", mock);
+    const response = await POST(req({}, "glm"));
+    expect(response.status).toBe(200);
+    const [vision, text] = mock.mock.calls.map(([url, init]) => {
+      expect(url).toBe("https://open.bigmodel.cn/api/paas/v4/chat/completions");
+      return JSON.parse(init.body);
+    });
+    expect(vision.model).toBe("glm-4.6v-flash");
+    expect(vision.response_format).toBeUndefined();
+    expect(vision.messages[1].content).toContainEqual({ type: "image_url", image_url: { url: "iVBORw0KGgo=" } });
+    expect(text).toMatchObject({ model: "glm-4.7-flash", response_format: { type: "json_object" } });
+    expect(JSON.stringify(text)).not.toContain("iVBORw0KGgo=");
+  });
   it("classifies and assesses a question in one image pass, then solves with text only", async () => {
     const mock = vi.fn().mockResolvedValueOnce(upstream({ kind: "question", assessment })).mockResolvedValueOnce(upstream(examples[0]));
     vi.stubGlobal("fetch", mock);

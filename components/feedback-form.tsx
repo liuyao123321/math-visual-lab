@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { feedbackCategories, feedbackSchema, pagePaths } from "@/lib/operations/schema";
-const pages = { "/": "首页", "/solve": "智能答疑", "/knowledge": "课程知识检索", "/mistakes": "错题集", "/report": "学习报告", "/practice": "专项模拟", "/settings": "设置", "/feedback": "反馈页 / 不确定" };
+const pages = { "/": "首页", "/solve": "智能答疑", "/knowledge": "数学知识库", "/mistakes": "错题集", "/report": "学习报告", "/practice": "专项模拟", "/settings": "设置", "/feedback": "反馈页 / 不确定" };
 export function FeedbackForm() {
   const [category, setCategory] = useState<keyof typeof feedbackCategories>("bug");
   const [title, setTitle] = useState(""); const [description, setDescription] = useState("");
@@ -24,7 +24,7 @@ export function FeedbackForm() {
     catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "连接失败，请稍后重试。填写内容仍保留。"); }
     finally { if (!controller.signal.aborted) setBusy(false); }
   }
-  return <main className="mx-auto max-w-3xl px-4 py-8 lg:px-8"><a href="/settings" className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="size-4" />返回设置</a><h1 className="text-3xl font-semibold tracking-tight">把遇到的问题告诉我们</h1><p className="mt-3 max-w-xl leading-7 text-muted-foreground">功能异常、解题疑问或新的想法，都可以在这里反馈。项目维护者会在后台查看并处理。</p>
+  return <main className="mx-auto max-w-3xl px-4 py-8 lg:px-8"><a href="/settings" className="mb-7 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="size-4" />返回设置</a><h1 className="text-3xl font-semibold tracking-tight">把遇到的问题告诉我们</h1>
     {receipt ? <section className="laboratory-panel mt-8 p-6" aria-label="反馈提交成功"><Check className="mb-4 size-8 text-emerald-600" /><h2 className="text-xl font-semibold">反馈已收到</h2><p className="mt-3 leading-7">感谢你帮助改进知数实验室。请保留反馈编号，方便后续联系维护者。</p><p className="mt-4 break-all rounded-lg bg-muted p-3 text-sm" aria-label="反馈编号">{receipt}</p><p className="mt-3 text-sm text-muted-foreground">联系方式仅供维护者查看，系统不会自动发送邮件。</p><Button className="mt-6" onClick={() => { setReceipt(""); setTitle(""); setDescription(""); setSteps(""); setContact(""); submission.current = { content: "", id: "" }; }}>继续提交其他反馈</Button></section>
       : <form onSubmit={submit} className="laboratory-panel mt-8 space-y-6 p-5 sm:p-7"><fieldset disabled={busy} className="space-y-6">
         <div className="grid gap-5 sm:grid-cols-2"><label className="block text-sm font-medium">问题类型<select aria-label="问题类型" className="mt-2 min-h-11 w-full rounded-md border bg-background px-3" value={category} onChange={(event) => setCategory(event.target.value as keyof typeof feedbackCategories)}>{Object.entries(feedbackCategories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label className="block text-sm font-medium">问题出现的位置<select aria-label="问题出现的位置" className="mt-2 min-h-11 w-full rounded-md border bg-background px-3" value={page} onChange={(event) => setPage(event.target.value)}>{Object.entries(pages).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>
