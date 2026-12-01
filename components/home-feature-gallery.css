@@ -48,7 +48,12 @@
   gap: .65rem;
 }
 .feature-card-title::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.feature-card-preview a { position: relative; z-index: 1; }
+.feature-card-preview a {
+  /* Keep the space between wrapped lines inside the example link's hit area. */
+  display: block;
+  position: relative;
+  z-index: 1;
+}
 .feature-card-title h2 { font-size: 1rem; font-weight: 650; }
 .feature-card-icon {
   display: grid;
