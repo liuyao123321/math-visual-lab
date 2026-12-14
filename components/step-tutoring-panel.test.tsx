@@ -39,4 +39,13 @@ describe("per-step personal tutoring", () => {
     expect(screen.getByRole("textbox")).toHaveValue("为什么补4？");
     expect(screen.getByRole("button", { name: "换种讲法" })).toBeEnabled();
   });
+
+  it("displays the completed answer from an explicit follow-up", async () => {
+    vi.mocked(callTutor).mockResolvedValue({ ...explanation, finalAnswerLatex: "s=\\frac{470}{107}", finalAnswerText: "这是唯一满足条件的取值。" });
+    render(<Panel />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "给我解出 s 的值" } });
+    fireEvent.click(screen.getByRole("button", { name: "根据反馈生成专属讲解" }));
+    expect(await screen.findByText("追问答案")).toBeInTheDocument();
+    expect(screen.getByText("这是唯一满足条件的取值。")).toBeInTheDocument();
+  });
 });

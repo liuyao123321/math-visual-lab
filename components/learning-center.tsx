@@ -1,273 +1,208 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ClipboardList, Flame } from "lucide-react";
-import { toast } from "sonner";
+import { memo, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, History, ListFilter, LockKeyhole, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MathFormula, MathText } from "@/components/math-formula";
 import { useMathLabStore } from "@/lib/store";
 import { useLearningStore } from "@/lib/learning-store";
-import { activityStreak, localDay } from "@/lib/learning";
 import { readPracticeHistory } from "@/lib/practice-basis";
 import { preparePractice } from "@/lib/practice-session-client";
-import type { PracticeTopic } from "@/lib/practice-training";
-import { PracticeTopicPicker } from "@/components/practice-topic-picker";
-import { practiceQuestionText, questionSolveHref } from "@/lib/solve-links";
-import { practiceOptionIds, type PracticeOptionId } from "@/lib/practice-schema";
+import { availableQuestions, resolvePracticeTopics, type PracticeTopic } from "@/lib/practice-training";
+import { PracticeTopicPicker } from "./practice-topic-picker";
+import { PracticeQuiz } from "./practice-quiz";
 import type { PaperSession } from "@/lib/learning-schema";
+import type { QuizQuestion } from "@/lib/practice-review";
+import "./practice.css";
 
+// A static wireframe surface. Each nearer strip masks the grid lines behind it.
+const mesh = Array.from({ length: 22 }, (_, row) => {
+  const curve = (depth: number) => Array.from({ length: 45 }, (_, index) => {
+    const x = index / 44;
+    const y = depth / 22;
+    const z = 53 * Math.sin(2 * Math.PI * (x - y * .32)) * Math.sin(Math.PI * y)
+      - 29 * Math.cos(3 * Math.PI * x + 1.6 * y);
+    return [(300 * x + 100 * y - 20).toFixed(1), (49 + 58 * y - z).toFixed(1)].join(",");
+  });
+  const back = curve(row);
+  const front = curve(row + 1);
+  return "M" + back.join(" ") + "L" + [...front].reverse().join(" ") + "Z" +
+    back.map((point, index) => "M" + point + "L" + front[index]).join("");
+});
 
-const feedbackLabels = { correct: "理解正确", partially_correct: "部分正确", incorrect: "需要巩固", uncertain: "需人工核对" };
-const originLabels = { ai: "AI 生成试卷", offline: "确定性离线题库", imported: "导入题库" };
-
-function PracticeQuestion({ question, index, session, select }: {
-  question: PaperSession["paper"]["questions"][number];
-  index: number;
-  session: PaperSession;
-  select: (option: PracticeOptionId) => void;
-}) {
-  const { choices } = question;
-  const answer = session.answers[question.id];
-  const answered = !!choices && practiceOptionIds.some((option) => option === answer);
-  const pastFeedback = session.feedback[question.id];
-  const fullQuestion = practiceQuestionText(question);
-
-  return (
-    <div className="space-y-3 rounded-xl border p-4">
-      <h3 className="font-medium"><a href={questionSolveHref(fullQuestion)} aria-label={`第 ${index + 1} 题：${question.question}`} className="block rounded-sm text-primary underline decoration-current/35 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-ring">{index + 1}. <MathText value={question.question} /></a></h3>
-      <p className="text-sm text-muted-foreground">{question.topics.join("、")} · {question.difficulty}
-        {question.variantOf && (question.variantOf === "history" ? " · 答疑原题改编" : " · 试卷题库改编")}
-      </p>
-      <details className="text-sm">
-        <summary className="cursor-pointer text-primary">查看提示</summary>
-        <p className="mt-2 leading-6"><MathText value={question.hint} /></p>
-      </details>
-      {choices ? (
-        <>
-          <div role="group" aria-label={`第 ${index + 1} 题选项`} className="grid gap-2">
-            {practiceOptionIds.map((option, optionIndex) => {
-              const correct = answered && option === choices.correct;
-              const wrong = answered && option === answer && !correct;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  aria-disabled={answered || !!session.submittedAt}
-                  aria-pressed={answered && option === answer}
-                  onClick={() => { if (!answered && !session.submittedAt) select(option); }}
-                  className="flex min-h-11 min-w-0 items-start gap-3 rounded-lg border px-3 py-2.5 text-left text-sm leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:cursor-default aria-disabled:hover:bg-transparent hover:bg-muted"
-                >
-                  <span className={`grid size-6 shrink-0 place-items-center rounded-full border text-xs font-semibold ${correct ? "border-emerald-700 bg-emerald-700 text-white" : wrong ? "border-red-700 bg-red-700 text-white" : "text-muted-foreground"}`}>
-                    {option}
-                  </span>
-                  <span className="min-w-0 flex-1 break-words"><MathText value={choices.options[optionIndex]} /></span>
-                </button>
-              );
-            })}
-          </div>
-          <div role="status" className="text-sm">
-            {answered && (answer === choices.correct
-              ? <p className="text-emerald-700 dark:text-emerald-300">回答正确</p>
-              : <p className="text-red-700 dark:text-red-300">回答错误，正确选项为 {choices.correct}。</p>)}
-          </div>
-        </>
-      ) : (
-        <div className="space-y-2 rounded-lg bg-muted p-3 text-sm">
-          <p className="font-medium">原作答记录</p>
-          <p>{answer ? <MathText value={answer} /> : "未作答"}</p>
-          {pastFeedback && <p>原反馈：{feedbackLabels[pastFeedback.status]}。<MathText value={pastFeedback.explanation} /></p>}
-        </div>
-      )}
-      {session.submittedAt && <>
-        <details className="text-sm">
-          <summary className="cursor-pointer">查看参考答案</summary>
-          <div className="mt-3"><MathFormula value={question.answerLatex} /></div>
-        </details>
-        <a href={questionSolveHref(fullQuestion, true)} className="inline-block text-sm text-primary underline">分步解析与错题收藏</a>
-      </>}
-    </div>
-  );
-}
+const PracticeIllustration = memo(function PracticeIllustration() {
+  return <svg viewBox="-24 -16 408 206" aria-hidden="true" className="practice-surface">
+    {mesh.map((path, row) => <path key={row} d={path} strokeOpacity={.32 + row * .021} />)}
+  </svg>;
+});
 
 export function LearningCenter({ topicCatalog }: { topicCatalog: PracticeTopic[] }) {
-  const hydrated = useMathLabStore((state) => state.hydrated);
-  const mistakes = useMathLabStore((state) => state.mistakes);
-  const recordAttempt = useMathLabStore((state) => state.recordUnderstandingAttempt);
-  const learning = useLearningStore();
-  const { data } = learning;
-  const [error, setError] = useState("");
+  const [search, setSearch] = useState<string | null>(null);
+  const hydrated = useMathLabStore(state => state.hydrated);
+  const ready = useLearningStore(state => state.hydrated);
+  useEffect(() => {
+    useMathLabStore.getState().hydrate();
+    useLearningStore.getState().hydrate();
+    // These links enter through document navigation. Read the URL after mount so
+    // the framework's search-parameter boundary cannot defer the entire workspace.
+    const readAddress = () => setSearch(window.location.search);
+    readAddress();
+    window.addEventListener("popstate", readAddress);
+    return () => window.removeEventListener("popstate", readAddress);
+  }, []);
+  if (!hydrated || !ready || search === null) return <main className="practice-page" role="status">正在读取练习记录…</main>;
+  const params = new URLSearchParams(search);
+  return <PracticeWorkspace key={search} catalog={topicCatalog} requested={params.getAll("topic")} sessionId={params.get("session") ?? ""} />;
+}
+
+function PracticeWorkspace({ catalog, requested, sessionId }: {
+  catalog: PracticeTopic[]; requested: string[]; sessionId: string;
+}) {
+  const sessions = useLearningStore(state => state.data.sessions);
+  const mistakes = useMathLabStore(state => state.mistakes);
+  const [activeId, setActiveId] = useState(sessionId);
+  const active = sessions.find(item => item.id === activeId);
+  const weak = new Set(active ? [] : mistakes.filter(item => item.mastery !== "mastered").flatMap(item => item.topics));
+  const history = active ? [] : readPracticeHistory().slice(0, 12).sort((a, b) =>
+    Number(b.topics.some(topic => weak.has(topic))) - Number(a.topics.some(topic => weak.has(topic))));
+  const resolvedInitial = resolvePracticeTopics(catalog, requested);
+  const [selected, setSelected] = useState(() => resolvedInitial.map(item => item.id));
+  const [choice, setMode] = useState<"smart" | "topics">();
+  const mode = choice ?? (requested.length || !history.length ? "topics" : "smart");
+  const [subject, setSubject] = useState(() => resolvedInitial[0]?.subject ?? "高等数学");
+  const [limit, setLimit] = useState(5);
   const [busy, setBusy] = useState(false);
-  const [mode, setMode] = useState<"smart" | "topics">("smart");
-  const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const generation = useRef<AbortController | null>(null);
   useEffect(() => () => generation.current?.abort(), []);
-  const [noMatches, setNoMatches] = useState(false);
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const session = data.sessions.find((item) => item.id === (activeSessionId ?? learning.activeExampleId)) ?? data.sessions[0];
-  const legacySession = !!session?.paper.questions.some((question) => !question.choices);
-  const answeredCount = session?.paper.questions.filter((question) => question.choices
-    ? practiceOptionIds.some((option) => option === session.answers[question.id])
-    : !!session.answers[question.id]?.trim()).length ?? 0;
-  const correctCount = session?.paper.questions.filter((question) => question.choices && question.choices.correct === session.answers[question.id]).length ?? 0;
-  const learnedToday = data.activityDays.includes(localDay());
-
-  const history = hydrated && learning.hydrated ? readPracticeHistory(mistakes) : [];
-  const label = topicCatalog.find(({ id }) => id === selectedTopics[0])?.label;
-  const canStart = mode === "smart" ? history.length > 0 : selectedTopics.length > 0;
-
-  function showError(caught: unknown) { setError(caught instanceof Error ? caught.message : "操作未完成，请重试。"); }
-  async function startPractice() {
-    if (!canStart || generation.current) return;
+  const pending = sessions.find(item => !item.submittedAt && item.paper.questions.every(q => q.choices));
+  const subjectCatalog = active ? [] : catalog.filter(item => (item.subject ?? "高等数学") === subject);
+  const matching = subjectCatalog.filter(item => selected.includes(item.id));
+  const count = availableQuestions(matching);
+  const smart = mode === "smart";
+  const frequent = [...new Set(history.flatMap(item => item.topics))].map(label => ({
+    label, count: history.filter(item => item.topics.includes(label)).length, weak: weak.has(label),
+  })).sort((a,b) => Number(b.weak) - Number(a.weak) || b.count - a.count).slice(0, 6);
+  const answered = pending ? pending.paper.questions.filter(q => pending.answers[q.id]).length : 0;
+  const startRequirement = smart
+    ? history.length ? "" : "请先完成一道智能答疑，或切换到「按知识点」。"
+    : !subjectCatalog.length ? `暂无${subject}单选题，请切换科目。`
+    : count ? "" : "请先勾选至少一个章节或知识点。";
+  function go(id: string, message = "") {
+    setActiveId(id);
+    setError("");
+    setNotice(message);
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("session", id);
+    else url.searchParams.delete("session");
+    window.history.replaceState(null, "", url.pathname + url.search);
+    const page = document.querySelector<HTMLElement>(".practice-page");
+    page?.focus();
+    page?.scrollIntoView?.({ block: "start" });
+  }
+  function create(title: string, source: string, rationale: string, questions: QuizQuestion[], message = "") {
+    if (useLearningStore.getState().data.sessions.length >= 10 &&
+      !window.confirm("测验最多保存10份，继续将移除最早的一份及其作答记录。继续吗？")) return;
+    const session: PaperSession = {
+      id: crypto.randomUUID(), createdAt: new Date().toISOString(), origin: "imported", source,
+      paper: { title, rationale, questions }, answers: {}, feedback: {}, submittedAt: null,
+    };
+    useLearningStore.getState().createSession(session);
+    go(session.id, message);
+  }
+  async function start() {
+    if (generation.current) return;
+    if (startRequirement) {
+      setError(startRequirement);
+      return;
+    }
     const controller = new AbortController();
     generation.current = controller;
     setError("");
     setNotice("");
-    setNoMatches(false);
     setBusy(true);
     try {
-      const { questions, notice } = await preparePractice(mode === "smart"
-        ? { mode, history }
-        : { mode, topics: selectedTopics }, controller.signal);
+      const result = await preparePractice(mode === "smart" ? { mode, history, limit } : { mode, topics: selected, limit }, controller.signal);
       if (controller.signal.aborted) return;
-      setNotice(notice);
-      if (!questions.length) { setNoMatches(true); return; }
-      if (useLearningStore.getState().data.sessions.length >= 10 && !window.confirm("测验最多保存10份，继续将移除最早的一份及其作答记录。继续吗？")) return;
-      const id = crypto.randomUUID();
-      learning.createSession({
-        id, createdAt: new Date().toISOString(), origin: "imported",
-        source: mode === "smart" ? "智能出题" : "按知识点",
-        paper: {
-          title: mode === "smart" ? "智能出题 · 专项模拟"
-            : (selectedTopics.length === 1 && label ? label : "知识点组合") + " · 专项模拟",
-          rationale: mode === "smart" ? "优先改编过往答疑原题，并用相关试卷变式补充。" : "按所选知识点从题库匹配。",
-          questions,
-        },
-        answers: {}, feedback: {}, submittedAt: null,
-      });
-      setActiveSessionId(id);
-      learning.selectExample(undefined);
-      toast.success("已开始专项模拟");
-    } catch (caught) { if (!controller.signal.aborted) showError(caught); }
-    finally {
-      if (generation.current === controller) {
-        generation.current = null;
-        if (!controller.signal.aborted) setBusy(false);
-      }
+      const { questions, notice } = result;
+      if (!questions.length) { setError(notice || "题库暂未找到匹配题目，请换一个知识点。"); return; }
+      const title = smart ? "智能出题" : matching.length === 1 ? matching[0].label : "知识点组合";
+      const shortage = questions.length < limit ? "可用题目不足 " + limit + " 道，本次共 " + questions.length + " 道。" : "";
+      create(title + " · 专项模拟", smart ? "智能出题" : "按知识点",
+        smart ? "优先改编过往答疑原题，并用相关试卷变式补充。" : "按所选知识点从题库匹配。", questions, shortage + notice);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "生成失败，请重试。");
+    } finally {
+      generation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
-
-  function selectOption(questionId: string, option: PracticeOptionId) {
-    const current = useLearningStore.getState().data.sessions.find((item) => item.id === session?.id);
-    if (!current || current.submittedAt || practiceOptionIds.some((id) => id === current.answers[questionId])) return;
-    learning.answer(current.id, questionId, option);
-    setError("");
-  }
-
-  function submitPaper() {
-    const current = useLearningStore.getState().data.sessions.find((item) => item.id === session?.id);
-    if (!current || current.submittedAt || legacySession) return;
-    setError("");
-    try {
-      if (current.paper.questions.some((question) => !practiceOptionIds.some((option) => option === current.answers[question.id]))) {
-        throw new Error("请先完成所有题目的回答，空白题目不会被自动判错。");
-      }
-      learning.submit(current.id);
-      for (const question of current.paper.questions) {
-        const status = question.choices?.correct === current.answers[question.id] ? "correct" : "incorrect";
-        recordAttempt({ solutionId: current.id, topics: question.topics, status });
-      }
-      toast.success("已完成专项测验");
-    } catch (caught) { showError(caught); }
-  }
-
-  if (!hydrated || !learning.hydrated) return <main className="mx-auto max-w-7xl px-4 py-8" role="status">正在读取本地学习记录…</main>;
-
-  return <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-    <div className="flex flex-col justify-between gap-4 sm:flex-row"><div><p className="text-sm font-medium text-primary dark:text-primary">专项模拟</p><h1 className="mt-1 text-3xl font-semibold">专项练习与测验</h1></div><div className="flex items-center gap-3 rounded-xl border bg-card p-4"><Flame className="text-amber-500" /><div><p className="font-medium">有效学习连续 {activityStreak(data.activityDays)} 天</p><p className="text-sm text-muted-foreground">{learnedToday ? "今天已完成学习任务" : "完成模拟测验后自动打卡"}</p></div></div></div>
-    {error && <div role="alert" className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200">{error}</div>}
-
-
-
-
-    <section className="mt-6 grid gap-4 lg:grid-cols-[0.7fr_1.3fr]">
-      <article className="laboratory-panel space-y-4 p-6">
-        <h2 className="text-xl font-semibold">出题方式</h2>
-        <fieldset disabled={busy} className="min-w-0 space-y-4">
-          <legend className="sr-only">选择出题方式</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
-            {([["smart", "智能出题"], ["topics", "按知识点"]] as const).map(([value, title]) => (
-              <label key={value} className="relative cursor-pointer">
-                <input type="radio" name="practice-mode" value={value} checked={mode === value}
-                  className="peer sr-only" onChange={() => {
-                    setMode(value); setError(""); setNotice(""); setNoMatches(false);
-                  }} />
-                <span className="flex min-h-10 items-center justify-center rounded-lg px-2 text-center text-sm font-medium text-muted-foreground hover:text-foreground peer-checked:bg-background peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring">{title}</span>
-              </label>
-            ))}
+  return <main className={active ? "practice-page" : "practice-page practice-setup"} tabIndex={-1}>
+    <header className="practice-heading">
+      {active ? <button type="button" onClick={() => go("")}><ArrowLeft size={17} />返回出题</button> : <h1>专项模拟</h1>}
+      {!!sessions.length && <label className="practice-history"><History size={16} aria-hidden="true" />历史测验<ChevronDown size={14} aria-hidden="true" />
+        <select aria-label="历史测验" disabled={busy} value={active?.id ?? ""} onChange={e => go(e.target.value)}>
+          <option value="">新建测验</option>
+          {sessions.map(s => <option key={s.id} value={s.id}>{s.paper.title} · {s.submittedAt ? "已交卷" : "作答中"} · {new Date(s.createdAt).toLocaleString("zh-CN")}</option>)}
+        </select>
+      </label>}
+    </header>
+    {notice && <p role="status" className="my-4 text-sm text-muted-foreground">{notice}</p>}
+    {active ? <PracticeQuiz key={active.id} session={active} retry={questions =>
+      create("错题重练", "错题重练", "重新作答上次答错的题目。", questions)} /> : <>
+      {pending && <button type="button" className="practice-resume" disabled={busy} onClick={() => go(pending.id)}>
+        <BookOpen size={21} aria-hidden="true" />
+        <span>{pending.paper.title}</span>
+        <span className="resume-progress"><progress value={answered} max={pending.paper.questions.length} aria-label="已答题数" />
+          已答 {answered}/{pending.paper.questions.length} 题</span>
+        <strong>继续作答<ArrowRight size={16} aria-hidden="true" /></strong>
+      </button>}
+      <fieldset disabled={busy} className="practice-settings" onChange={() => setError("")}>
+        <legend className="sr-only">出题设置</legend>
+        <div className="practice-material">
+          <div className="practice-modes">
+            {(["smart", "topics"] as const).map(value => <label key={value}>
+              <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} />
+              {value === "smart" ? <Sparkles size={17} aria-hidden="true" /> : <ListFilter size={18} aria-hidden="true" />}
+              {value === "smart" ? "智能出题" : "按知识点"}
+            </label>)}
           </div>
-          {mode === "topics" ? (
-            <PracticeTopicPicker catalog={topicCatalog} selected={selectedTopics} onChange={(topics) => {
-              setSelectedTopics(topics); setNoMatches(false); setError("");
-            }} />
-          ) : <>
-            <p className="text-sm leading-6 text-muted-foreground">优先改编过往答疑原题，再匹配试卷中的相近题并改数。有需要时会把题干发送给当前 AI 服务。</p>
-            {history.length ? <p className="text-sm">最近答疑 · {history[0].subject} · {history[0].questionType}</p>
-              : <a href="/solve" className="text-sm text-primary underline">先完成一道智能答疑</a>}
-          </>}
-          <Button className="w-full" onClick={startPractice} disabled={!canStart || busy}>{busy ? "正在准备题目…" : "开始专项模拟"}</Button>
-        </fieldset>
-        {busy && <button type="button" className="min-h-8 text-sm text-primary underline underline-offset-4" onClick={() => {
-          generation.current?.abort(); generation.current = null; setBusy(false);
-        }}>取消出题</button>}
-        {(notice || noMatches) && <p role="status" className="text-sm text-muted-foreground">
-          {notice || (mode === "smart" ? "这次未找到可改编的题目。可以按知识点练习。" : "题库暂未找到符合所选知识点的题目。")}
-        </p>}
-        {data.sessions.length > 0 && <label className="block text-sm">历史测验
-          <select className="mt-2 block w-full rounded-md border bg-background p-2" value={session?.id ?? ""} onChange={(event) => {
-            const id = event.target.value;
-            setActiveSessionId(id);
-            learning.selectExample(data.sessions.find((item) => item.id === id));
-          }} disabled={!!busy}>
-            {data.sessions.map((item) => <option key={item.id} value={item.id}>{item.paper.title} · {item.submittedAt ? "已交卷" : "作答中"}</option>)}
-          </select>
-        </label>}
-      </article>
-      <article className="laboratory-panel p-6">
-        {!session ? (
-          <div className="py-16 text-center">
-            <ClipboardList className="mx-auto mb-4 size-10 text-muted-foreground" />
-            <p>选择出题方式后，开始四选一练习。</p>
-          </div>
-        ) : (
-          <>
-            <h2 className="text-xl font-semibold">{session.paper.title}</h2>
-            <p className="mt-2 text-sm text-primary">
-              {originLabels[session.origin]}{session.source ? ` · ${session.source}` : ""} · 已答 {answeredCount}/{session.paper.questions.length} 题
-            </p>
-            {legacySession && <p className="mt-2 text-sm text-muted-foreground">这是旧版测验的作答记录。开始新的专项模拟即可练习四选一题。</p>}
-            <div className="mt-5 space-y-5">
-              {session.paper.questions.map((question, index) => (
-                <PracticeQuestion
-                  key={`${session.id}-${question.id}`}
-                  question={question}
-                  index={index}
-                  session={session}
-                  select={(option) => selectOption(question.id, option)}
-                />
-              ))}
+          {smart ? <div className="practice-sources">
+            {history.length ? <>
+              <h2>最近 {history.length} 道答疑</h2>
+              <p>优先改编你问过的题目，再用试卷库中的同类题补充。</p>
+              {!!frequent.length && <ul aria-label="答疑涉及的知识点">{frequent.map(item =>
+                <li key={item.label}><span>{item.label}</span>{item.weak && <small>待巩固</small>}
+                  <span className="topic-frequency">{item.count} 道</span>
+                </li>)}</ul>}
+              <p className="practice-disclosure"><LockKeyhole size={14} aria-hidden="true" />生成变式时，可能会将原题发送给已配置的模型。</p>
+            </> : <>
+              <h2>还没有可用的答疑记录</h2>
+              <p><a href="/solve" className="underline">先完成一道智能答疑</a>，或切换到「按知识点」从试卷库练习。</p>
+            </>}
+          </div> : <>
+            <div role="group" aria-label="练习科目" className="practice-subjects">
+              {["高等数学", "线性代数", "概率统计"].map(name => <button key={name} type="button" aria-pressed={subject === name}
+                onClick={() => { if (subject !== name) { setSubject(name); setSelected([]); setError(""); } }}>{name}</button>)}
             </div>
-            {session.submittedAt ? (
-              <div className="mt-5 rounded-xl bg-emerald-500/[0.07] p-4">
-                <p className="font-medium">已完成本次测验</p>
-                {!legacySession && <p className="mt-2 text-sm">答对 {correctCount}/{session.paper.questions.length} 题</p>}
-              </div>
-            ) : !legacySession && (
-              <Button className="mt-5 w-full" onClick={submitPaper} disabled={!!busy}>交卷并查看反馈</Button>
-            )}
-          </>
-        )}
-      </article>
-    </section>
+            {subjectCatalog.length > 0 ? <PracticeTopicPicker key={subject} catalog={subjectCatalog} selected={selected} change={setSelected} />
+              : <p className="my-8 text-muted-foreground">试卷库暂无{subject}单选题。可以切换科目，或根据答疑记录智能出题。</p>}
+          </>}
+        </div>
+        <div className="practice-start">
+          <PracticeIllustration />
+          <h2>练习题量</h2>
+          <div role="group" aria-label="题量" className="practice-amount">
+            {[5, 10, 15].map(n => <button type="button" aria-pressed={limit === n} key={n} onClick={() => setLimit(n)}>{n} 题</button>)}
+          </div>
+          <p id="practice-start-status" role="status">{busy ? "正在准备题目，请稍等。" : smart ? "题目不足时，按实际生成数量练习" :
+            count ? "可练 " + count + " 题" + (count < limit ? "，本次出 " + count + " 题" : "") : subjectCatalog.length > 0 ? "请选择知识点" : "暂无可用题目"}</p>
+          <Button disabled={busy} type="button" aria-describedby={error ? "practice-start-error" : "practice-start-status"} onClick={start}>
+            {busy ? "正在组卷…" : "开始专项模拟"}{!busy && <ArrowRight size={17} aria-hidden="true" />}
+          </Button>
+          {error && <p id="practice-start-error" role="alert" className="practice-start-error">{error}</p>}
+        </div>
+      </fieldset>
+    </>}
   </main>;
 }

@@ -27,7 +27,33 @@ describe("MistakesView", () => {
   it("shows a useful empty state", () => {
     render(<MistakesView />);
     expect(screen.getByText("错题集还是空的")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "查看示例题" })).toHaveAttribute("href", "/solve?example=example-quadratic");
+    expect(screen.getByRole("link", { name: "开始答疑" })).toHaveAttribute("href", "/solve");
+  });
+
+  it("passes multiple matching topics and counts overlapping questions once", () => {
+    useMathLabStore.setState({ mistakes: [mistakeFixture("test-topics", { topics: ["全微分", "多元函数微分"] })] });
+    render(<MistakesView topicCatalog={[
+      { id: "全微分", label: "全微分", keys: [1], count: 1 },
+      { id: "chapter:multivariable", label: "多元函数微分", keys: [1, 2], count: 2, chapter: true },
+    ]} />);
+    openCourse();
+    fireEvent.click(screen.getByRole("button", { name: /专项练习/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "全微分" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "多元函数微分" }));
+    const link = screen.getByRole("link", { name: /可练 2 题/ });
+    expect(new URL(link.getAttribute("href")!, "http://localhost").searchParams.getAll("topic")).toEqual(["全微分", "chapter:multivariable"]);
+  });
+
+  it("keeps the full textbook prompt and separate read and retry links", () => {
+    const question = "请讲解教材中的「例 3.1」。根据下列摘录说明解题过程：求收敛半径。";
+    useMathLabStore.setState({ mistakes: [mistakeFixture("test-book", { question })] });
+    render(<MistakesView />);
+    openCourse();
+    const read = screen.getByRole("link", { name: "打开智能答疑：" + question });
+    expect(read).toHaveTextContent("例 3.1。求收敛半径。");
+    expect(read).toHaveAttribute("href", "/solve?mistake=test-book&view=1");
+    expect(screen.getByRole("link", { name: "重练原题：" + question })).toHaveAttribute("href", "/solve?mistake=test-book");
+    expect(useMathLabStore.getState().mistakes[0].question).toBe(question);
   });
 
   it("moves a legacy determinant and quadratic-form question into linear algebra on hydration", () => {
@@ -57,7 +83,7 @@ describe("MistakesView", () => {
     expect(screen.getByText("练习于", { exact: false })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "全部科目" }));
     expect(screen.getByRole("button", { name: "查看高等数学错题" })).toHaveFocus();
-    openCourse("概率论");
+    openCourse("概率统计");
     expect(ids()).toEqual(["test-c"]);
     expect(screen.getByRole("article")).toHaveClass("mistake-card--plum");
     fireEvent.click(screen.getByRole("button", { name: "全部科目" }));
@@ -93,7 +119,7 @@ describe("MistakesView", () => {
     seed(); render(<MistakesView />); openCourse();
     fireEvent.change(screen.getByLabelText("搜索错题"), { target: { value: "导数笔记" } });
     expect(ids()).toEqual(["test-a"]);
-    fireEvent.change(screen.getByLabelText("筛选掌握状态"), { target: { value: "mastered" } });
+    fireEvent.click(screen.getByRole("button", { name: /^已掌握 0/ }));
     expect(screen.getByText("没有符合筛选条件的错题")).toBeInTheDocument();
     expect(screen.queryByText("错题集还是空的")).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "清除过滤" })[0]);

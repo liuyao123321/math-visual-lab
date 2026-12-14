@@ -3,7 +3,7 @@ import { examples } from "@/lib/examples";
 import { readSolveSession, SOLVE_SESSION_KEY, writeSolveSession, type SolveSession } from "@/lib/solve-session";
 
 const snapshot = (): SolveSession => ({
-  version: 1, entryKey: "", question: examples[0].normalizedQuestion, solution: examples[0], resultReady: true,
+  version: 1, entryKey: "", question: examples[0].normalizedQuestion, solution: { ...examples[0], id: "test-session" }, resultReady: true,
   mode: "visual", modeSelection: "auto", tutoringStyle: "guided", progressCount: 2, activeStep: 1,
   parameters: { a: 1 }, mobileView: "steps", error: "", errorCode: "", errorReason: "计算错误", note: "待完成的笔记",
   detailReason: "请解释", detail: null, practice: null, pendingAction: "", hadPhoto: false,

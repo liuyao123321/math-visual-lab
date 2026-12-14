@@ -6,6 +6,11 @@ import { correctSolveSubject } from "./question-subject";
 
 export const SOLVE_SESSION_KEY = "mathlab.solve-session.v1";
 const maxSnapshotCharacters = 250_000;
+const retiredSolveDemos = new Set(["example-quadratic", "example-derivative", "example-integral", "example-triple-integral"]);
+
+export function isRetiredSolveDemo(id?: string) {
+  return id !== undefined && retiredSolveDemos.has(id);
+}
 
 // A single tab-local working draft, not a second collection of permanent mistakes.
 // Explicit fields deliberately exclude original images, credentials and profiles.
@@ -47,6 +52,14 @@ export function readSolveSession(): SolveSession | null {
     const parsed = solveSessionSchema.safeParse(JSON.parse(raw));
     if (!parsed.success) return null;
     const snapshot = parsed.data;
+    const legacyDemoEntry = snapshot.entryKey.startsWith("example:");
+    if (legacyDemoEntry) snapshot.entryKey = "";
+    if (!snapshot.entryKey.startsWith("mistake:") && !snapshot.entryKey.startsWith("mistake-view:") &&
+        snapshot.solution && isRetiredSolveDemo(snapshot.solution.id)) {
+      if (!snapshot.entryKey.startsWith("question:") && snapshot.question.trim() === snapshot.solution.normalizedQuestion.trim()) snapshot.question = "";
+      Object.assign(snapshot, { solution: null, resultReady: false, progressCount: 0, activeStep: 0, parameters: {},
+        mobileView: "input", detail: null, practice: null, stepFeedback: {} });
+    }
     if (snapshot.solution?.status === "solved") snapshot.solution = correctSolveSubject(snapshot.solution);
     return snapshot;
   } catch { return null; }

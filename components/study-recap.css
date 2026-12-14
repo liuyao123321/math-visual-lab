@@ -162,7 +162,7 @@
 .study-recap-keepsake dd { font-weight: 700; font-variant-numeric: tabular-nums; }
 .study-recap-copy .study-recap-save-status { min-height: 1.4rem; margin: .4rem 0 0; font-size: .8rem; }
 
-.study-recap-navigation { position: sticky; bottom: .35rem; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; margin-top: 1rem; padding-block: .35rem; background: var(--background); }
+.study-recap-navigation { position: sticky; bottom: calc(var(--site-nav-offset, 0px) + .35rem); z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .6rem; align-items: center; margin-top: 1rem; padding-block: .35rem; background: var(--background); }
 .study-recap-navigation > div { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .35rem; }
 .study-recap-navigation button { display: inline-grid; place-items: center; border-radius: .45rem; min-width: 2.4rem; min-height: 2.4rem; padding: .24rem .55rem; font-size: .83rem; }
 .study-recap-navigation > button { border: 1px solid var(--border); }

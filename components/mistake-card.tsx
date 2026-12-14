@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef } from "react";
-import { BookOpen, ChartNoAxesCombined, Grid2X2, MoreHorizontal, Sigma, Trash2 } from "lucide-react";
+import { ArrowUpRight, CircleCheck, CircleDashed, CircleDot, MoreHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { MathFormula } from "@/components/math-formula";
@@ -16,12 +16,15 @@ export function MistakeCard({ item, onOpen, onDelete, onMastery }: { item: Mista
   const more = useRef<HTMLButtonElement>(null);
   const openingOverlay = useRef(false);
   const tone = mistakePalette(item.subject);
-  const Icon = { forest: Sigma, navy: Grid2X2, plum: ChartNoAxesCombined, paper: BookOpen }[tone];
-  const parts = splitMathText(item.question);
+  const State = { unreviewed: CircleDashed, reviewing: CircleDot, mastered: CircleCheck }[item.mastery];
+  // Keep the complete prompt for the solver and details. Lead textbook previews with the example itself.
+  const preview = item.question.replace(/^请讲解教材中的「([^」]+)」。根据下列摘录说明解题过程[：:]\s*/, "$1。");
+  const parts = splitMathText(preview);
   const practiced = mistakeTimestamp(item.lastPracticedAt) !== null;
   const time = (practiced ? item.lastPracticedAt : null) ?? item.createdAt;
   return <article className={`mistake-card mistake-card--${tone}`} data-mistake-id={item.id} aria-labelledby={titleId}>
-    <div className="mistake-card-top"><Icon aria-hidden="true" className="size-5 shrink-0" /><span className="mistake-card-difficulty">{mistakeDifficulty(item.difficulty)}</span>
+    <div className="mistake-card-top"><span className="mistake-card-mastery" data-state={item.mastery}><State size={15} aria-hidden="true" />{masteryLabels[item.mastery]}</span><span className="mistake-card-difficulty">{mistakeDifficulty(item.difficulty)}</span>
+      <span className="mistake-card-date">{mistakeTimestamp(time) === null ? "时间未记录" : <>{practiced ? "练习于" : "收藏于"} <time dateTime={time}>{mistakeDateLabel(time)}</time></>}</span>
       <DropdownMenu><DropdownMenuTrigger asChild><Button ref={more} type="button" variant="ghost" size="icon" className="mistake-card-more" aria-label="更多操作"><MoreHorizontal aria-hidden="true" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" onCloseAutoFocus={(event) => { if (openingOverlay.current) { event.preventDefault(); openingOverlay.current = false; } }}>
         <DropdownMenuItem onSelect={() => { openingOverlay.current = true; onOpen(item.id, more.current); }}>查看详情</DropdownMenuItem>
         <DropdownMenuItem asChild><a href={mistakeSolveHref(item.id)}>再次练习</a></DropdownMenuItem>
@@ -37,8 +40,8 @@ export function MistakeCard({ item, onOpen, onDelete, onMastery }: { item: Mista
       </span>
     </a></h3>
     <div className="mistake-card-bottom">
-      <span className="mistake-card-mastery">{masteryLabels[item.mastery]}</span>
-      <span className="mistake-card-date">{mistakeTimestamp(time) === null ? "时间未记录" : <>{practiced ? "练习于" : "收藏于"} <time dateTime={time}>{mistakeDateLabel(time)}</time></>}</span>
+      <span className="truncate" title={item.topics.join(" · ")}>{item.topics.join(" · ")}</span>
+      <a href={mistakeSolveHref(item.id)} aria-label={"重练原题：" + item.question}>重练<ArrowUpRight size={15} aria-hidden="true" /></a>
     </div>
   </article>;
 }

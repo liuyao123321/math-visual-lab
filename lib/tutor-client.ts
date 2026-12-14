@@ -8,6 +8,7 @@ import { readTextbookSelection } from "@/lib/textbooks";
 import { readPersonalLibrary, searchPersonalExcerpts } from "@/lib/personal-library";
 import { usageHeaders } from "@/lib/usage-client";
 import { practiceVariantsSchema } from "@/lib/practice-training";
+import { readTutorProgress, solveProgressHeader, tutorProgressType, type RagProgress, type SolveProgress } from "@/lib/rag/progress";
 
 export class TutorError extends Error {
   constructor(message: string, public code: string, public status?: number) {
@@ -15,7 +16,7 @@ export class TutorError extends Error {
   }
 }
 
-export async function callTutor(request: TutorRequest, options: { signal?: AbortSignal; onNotice?: (message: string) => void } = {}) {
+export async function callTutor(request: TutorRequest, options: { signal?: AbortSignal; onNotice?: (message: string) => void; onRagProgress?: (progress: RagProgress) => void; onSolveProgress?: (progress: SolveProgress) => void } = {}) {
   const provider = getTutorProvider();
   const key = getApiKey(provider);
   if (!key && provider !== "glm") throw new TutorError(`请先在设置中保存 ${tutorProviders[provider].label} API 密钥。`, "missing_key");
@@ -64,10 +65,13 @@ export async function callTutor(request: TutorRequest, options: { signal?: Abort
         if (personalExcerpts.length) scopedRequest = { ...scopedRequest, personalExcerpts };
       }
     }
+    const solving = scopedRequest.action === "solve" || scopedRequest.action === "photo-tutor" ? scopedRequest : null;
     const response = await fetch("/api/tutor", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(solving && (options.onSolveProgress || (solving.ragEnabled && options.onRagProgress)) ? { Accept: tutorProgressType } : {}),
+        ...(solving && options.onSolveProgress ? { [solveProgressHeader]: "1" } : {}),
         ...(key ? { Authorization: "Bearer " + key } : {}),
         ...(workspace ? { [qwenWorkspaceHeader]: workspace } : {}),
         [tutorProviderHeader]: provider,
@@ -76,9 +80,12 @@ export async function callTutor(request: TutorRequest, options: { signal?: Abort
       body: JSON.stringify(scopedRequest),
       signal: controller.signal,
     });
-    const payload = await response.json().catch(() => null) as { message?: string; code?: string; data?: unknown } | null;
-    if (!response.ok) throw new TutorError(payload?.message ?? "解析服务暂时不可用。", payload?.code ?? "request_failed", response.status);
-    if (!payload) throw new TutorError("解析服务返回了空响应，请重试。", "empty_response", response.status);
+    const streamed = response.headers.get("content-type")?.startsWith(tutorProgressType);
+    const result = streamed && response.body ? await readTutorProgress(response.body, options.onRagProgress, options.onSolveProgress) : null;
+    const payload = streamed ? result?.payload : await response.json().catch(() => null) as { message?: string; code?: string; data?: unknown } | null;
+    const status = result?.status ?? response.status;
+    if (status < 200 || status >= 300) throw new TutorError(payload?.message ?? "解析服务暂时不可用。", payload?.code ?? "request_failed", status);
+    if (!payload) throw new TutorError("解析服务返回了空响应，请重试。", "empty_response", status);
     if (request.action === "photo-tutor") return photoTutorResultSchema.parse(payload.data);
     if (request.action === "recognize-work") return handwritingRecognitionSchema.parse(payload.data);
     if (request.action === "evaluate-work") return handwritingEvaluationSchema.parse(payload.data);

@@ -30,6 +30,7 @@ type MathLabState = {
   updateSettings: (patch: Partial<Omit<UserSettings, "version">>) => void;
   updateLearnerProfile: (patch: Partial<Omit<LearnerProfile, "version">>) => void;
   resetLearnerProfile: () => void;
+  recordQuizAttempts: (items: Omit<UnderstandingAttempt, "id" | "createdAt">[]) => void;
   recordUnderstandingAttempt: (attempt: Omit<UnderstandingAttempt, "id" | "createdAt">) => void;
 };
 
@@ -104,6 +105,14 @@ export const useMathLabStore = create<MathLabState>((set, get) => ({
     const next = { ...get().settings, learnerProfile: defaultLearnerProfile, version: 2 as const };
     writeSettings(next);
     set({ settings: next });
+  },
+  recordQuizAttempts: (items) => {
+    // The session and its activity day were persisted together on submission.
+    const createdAt = new Date().toISOString();
+    const batch = items.map(item => ({ ...item, id: crypto.randomUUID(), createdAt })).reverse();
+    const next = [...batch, ...get().understandingAttempts].slice(0, 100);
+    writeUnderstandingAttempts(next);
+    set({ understandingAttempts: next });
   },
   recordUnderstandingAttempt: (attempt) => {
     const next = [{ ...attempt, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, ...get().understandingAttempts].slice(0, 100);

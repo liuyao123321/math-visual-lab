@@ -1,21 +1,21 @@
 "use client";
 import { usageHeaders } from "@/lib/usage-client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, FileText, Search, Settings2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, FileText, Network, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MathInputPreview } from "@/components/math-input-preview";
 import { MathText } from "@/components/math-formula";
 import { KnowledgeEvidence } from "@/components/knowledge-evidence";
+import { KnowledgeRetrievalDetails, type KnowledgeSearchScope } from "@/components/knowledge-retrieval-details";
 import { ragSnapshotSchema, serverTextbookId, type EvidenceCard, type RagSnapshot } from "@/lib/rag/schema";
 import { textbookCatalog, readTextbookSelection, writeTextbookSelection } from "@/lib/textbooks";
-import { readPersonalLibrary, PERSONAL_LIBRARY_EVENT, PERSONAL_LIBRARY_KEY, removePersonalBook, removePersonalPage, searchPersonalExcerpts, mergePersonalEvidence, emptyPersonalSnapshot, withdrawPersonalCard, setPersonalAiConsent, type PersonalBook } from "@/lib/personal-library";
-import { pageRangeLabel, textbookCardKinds } from "@/lib/textbook-cards";
-import { paperDocuments, PERSONAL_PAPERS_KEY, readPersonalPapers, removePersonalPaper, searchPaperQuestions, textbookDocuments } from "@/lib/knowledge-library";
+import { readPersonalLibrary, PERSONAL_LIBRARY_EVENT, PERSONAL_LIBRARY_KEY, searchPersonalExcerpts, mergePersonalEvidence, emptyPersonalSnapshot, setPersonalAiConsent, type PersonalBook } from "@/lib/personal-library";
+import { paperDocuments, PERSONAL_PAPERS_KEY, readPersonalPapers, searchPaperQuestions, textbookDocuments } from "@/lib/knowledge-library";
 import { serverBookCardsSchema, textbookCoverUrl, type ServerBook } from "@/lib/server-textbooks";
 import { LibraryGraph, LibraryNodeContent, LibraryShelf } from "@/components/knowledge-library-browser";
-import { libraryQuestionHref, practiceQuestionText, questionSolveHref } from "@/lib/solve-links";
+import { libraryQuestionHref } from "@/lib/solve-links";
 import { emptyLibraryFilters, filterLibraryDocuments, LibraryFilterBar, type LibraryFilters } from "@/components/library-filters";
 import type { PracticeArchive } from "@/lib/practice-archive";
 import { previewSectionTitle, previewTextbookId } from "@/lib/textbook-reading";
@@ -24,21 +24,35 @@ import "./knowledge-library.css";
 const views = [
   { id: "books", label: "查看教材", icon: BookOpen },
   { id: "papers", label: "查看试卷", icon: FileText },
-  { id: "manage", label: "修改", icon: Settings2 },
   { id: "search", label: "检索", icon: Search },
 ] as const;
 
 const emptyPracticeArchives: PracticeArchive[] = [];
 
-export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, catalogCoverIds, practiceArchives = emptyPracticeArchives, practiceArchiveError = false, openChapterPreview = false }: {
+export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, catalogCoverIds, practiceArchives = emptyPracticeArchives, practiceArchiveError = false, openChapterPreview = false, initialBookId, initialEntryId }: {
   serverBooks?: ServerBook[]; serverCatalogError?: boolean; catalogCoverIds?: string[];
   practiceArchives?: PracticeArchive[]; practiceArchiveError?: boolean;
   openChapterPreview?: boolean;
+  initialBookId?: string;
+  initialEntryId?: string;
 } = {}) {
   const [view, setView] = useState<(typeof views)[number]["id"]>("books");
-  const [openId, setOpenId] = useState(openChapterPreview ? previewTextbookId : "");
+  const [openId, setOpenId] = useState(initialBookId ?? (openChapterPreview ? previewTextbookId : ""));
+  const [paperView, setPaperView] = useState<"list" | "covers">("list");
+  const [returnId, setReturnId] = useState("");
+  const [fromShelf, setFromShelf] = useState(false);
+  function openFromShelf(id: string) {
+    setFromShelf(true);
+    setOpenId(id);
+    document.documentElement.scrollIntoView?.({ block: "start", behavior: "instant" });
+  }
+  function backToShelf() {
+    setReturnId(openId);
+    setOpenId("");
+    setServerDetail(null);
+  }
   const [shelfFilters, setShelfFilters] = useState<Record<"books" | "papers", LibraryFilters>>({ books: emptyLibraryFilters, papers: emptyLibraryFilters });
-  const [scope, setScope] = useState("all");
+  const [scope, setScope] = useState<KnowledgeSearchScope>("all");
   const [paperState, setPaperState] = useState<ReturnType<typeof readPersonalPapers>>({ papers: [], error: "" });
   const [serverDetail, setServerDetail] = useState<{ id: string; cards?: EvidenceCard[]; error?: string } | null>(null);
   const [detailRetry, setDetailRetry] = useState(0);
@@ -46,6 +60,7 @@ export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, 
   const [textbookId, setTextbookId] = useState("all");
   const [ready, setReady] = useState(false);
   const [result, setResult] = useState<RagSnapshot | null>(null);
+  const [localRetrieval, setLocalRetrieval] = useState<{ books: number; excerpts: number } | null>(null);
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -57,9 +72,19 @@ export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, 
   const browsableBooks = useMemo(() => books.filter((book) => !book.ocrDraft), [books]);
   const textbooks = useMemo(() => textbookDocuments(browsableBooks, catalogCoverIds), [browsableBooks, catalogCoverIds]);
   const papers = useMemo(() => paperDocuments(paperState.papers, practiceArchives), [paperState.papers, practiceArchives]);
-  const paperMatches = useMemo(() => submittedQuery && scope !== "books" ? searchPaperQuestions(submittedQuery, papers) : [], [submittedQuery, scope, papers]);
+  const paperRetrieval = useMemo(() => submittedQuery && scope !== "books" ? searchPaperQuestions(submittedQuery, papers) : null, [submittedQuery, scope, papers]);
+  const localOnly = textbookId.startsWith("local-pdf-");
+  const resetRequest = useCallback(() => {
+    requestId.current++;
+    activeRequest.current?.abort();
+  }, []);
+  const reset = useCallback(() => {
+    resetRequest();
+    setBusy(false); setResult(null); setLocalRetrieval(null); setSubmittedQuery(""); setError("");
+  }, [resetRequest]);
   useEffect(() => {
     const reload = () => { const state = readPersonalLibrary(); setBooks(state.books); setLibraryError(state.error); reset(); setTextbookId(readTextbookSelection()); };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Restore browser-only books and exam records after hydration.
     reload(); setPaperState(readPersonalPapers()); setReady(true);
     const sync = (event: StorageEvent) => {
       if (event.key === null || event.key === "mathlab.textbook-selection.v1" || event.key === PERSONAL_LIBRARY_KEY) reload();
@@ -67,13 +92,12 @@ export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, 
     };
     window.addEventListener("storage", sync);
     window.addEventListener(PERSONAL_LIBRARY_EVENT, reload);
-    return () => { requestId.current++; activeRequest.current?.abort(); window.removeEventListener("storage", sync); window.removeEventListener(PERSONAL_LIBRARY_EVENT, reload); };
-  }, []);
+    return () => { resetRequest(); window.removeEventListener("storage", sync); window.removeEventListener(PERSONAL_LIBRARY_EVENT, reload); };
+  }, [reset, resetRequest]);
   useEffect(() => {
     if (view !== "books" || !serverTextbookId.test(openId)) return;
     const controller = new AbortController();
     let current = true;
-    setServerDetail({ id: openId });
     const timer = setTimeout(() => controller.abort(), 6000);
     void (async () => {
       try {
@@ -89,10 +113,6 @@ export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, 
     })();
     return () => { current = false; clearTimeout(timer); controller.abort(); };
   }, [view, openId, detailRetry]);
-  function reset() {
-    requestId.current++; activeRequest.current?.abort();
-    setBusy(false); setResult(null); setSubmittedQuery(""); setError("");
-  }
   function selectTextbook(value: string) {
     reset(); setTextbookId(value); setStorageError(!writeTextbookSelection(value));
   }
@@ -101,26 +121,28 @@ export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, 
     if (busy || !ready || query.trim().length < 2) return;
     const id = ++requestId.current;
     activeRequest.current?.abort();
-    setError(""); setResult(null); setSubmittedQuery(query.trim());
+    const searchQuery = query.trim();
+    setError(""); setResult(null); setLocalRetrieval(null); setSubmittedQuery(searchQuery);
     if (scope === "papers") return;
     setBusy(true);
     const controller = new AbortController();
     activeRequest.current = controller;
     const timer = setTimeout(() => controller.abort(), 6000);
     try {
-      const localOnly = textbookId.startsWith("local-pdf-");
-      const excerpts = searchPersonalExcerpts(query.trim(), browsableBooks, textbookId);
+      const localBooks = textbookId === "all" ? browsableBooks : browsableBooks.filter(({ id }) => id === textbookId);
+      const excerpts = searchPersonalExcerpts(searchQuery, localBooks);
+      setLocalRetrieval({ books: localBooks.length, excerpts: excerpts.length });
       let base = emptyPersonalSnapshot(localOnly ? [textbookId] : undefined);
       let publicUnavailable = false;
       if (!localOnly) {
         try {
-          const response = await fetch("/api/knowledge", { method: "POST", headers: { "Content-Type": "application/json", ...usageHeaders() }, body: JSON.stringify({ query: query.trim(), mode: "text", ...(textbookId !== "all" ? { textbookIds: [textbookId] } : {}) }), signal: controller.signal });
+          const response = await fetch("/api/knowledge", { method: "POST", headers: { "Content-Type": "application/json", ...usageHeaders() }, body: JSON.stringify({ query: searchQuery, mode: "text", ...(textbookId !== "all" ? { textbookIds: [textbookId] } : {}) }), signal: controller.signal });
           const payload = await response.json() as { message?: string; data?: unknown };
           if (!response.ok) throw new Error(payload.message ?? "知识检索失败。");
           base = ragSnapshotSchema.parse(payload.data);
         } catch (caught) { if (!excerpts.length) throw caught; publicUnavailable = true; }
       }
-      const parsed = ragSnapshotSchema.parse(mergePersonalEvidence(base, query.trim(), excerpts, textbookId !== "all" ? [textbookId] : undefined));
+      const parsed = ragSnapshotSchema.parse(mergePersonalEvidence(base, searchQuery, excerpts, textbookId !== "all" ? [textbookId] : undefined));
       if (id === requestId.current) {
         setResult(parsed);
         if (publicUnavailable) setError("公共课程检索暂不可用。");
@@ -128,7 +150,13 @@ export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, 
     } catch (caught) { if (id === requestId.current) setError(caught instanceof Error && caught.name === "AbortError" ? "检索超时，请稍后重试。" : "检索失败，请重试。"); }
     finally { clearTimeout(timer); if (id === requestId.current) setBusy(false); }
   }
-  function manage(operation: () => void) { try { operation(); setError(""); } catch (caught) { setError(caught instanceof Error ? caught.message : "操作失败，原数据未改动。"); } }
+  function updateAiConsent(id: string, allowed: boolean) {
+    try {
+      setPersonalAiConsent(id, allowed);
+    } catch (caught) {
+      setLibraryError(caught instanceof Error ? caught.message : "教材答疑授权保存失败。");
+    }
+  }
   const isShelf = view === "books" || view === "papers";
   const documents = view === "books" ? [...textbooks, ...serverBooks.map((book) => ({
     id: book.id, title: book.title, subject: book.subject, personal: false, publishedCount: book.count,
@@ -139,81 +167,73 @@ export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, 
     })),
   }))] : papers;
   const openDocument = documents.find((item) => item.id === openId);
+  const openPersonalBook = view === "books" && openDocument?.personal
+    ? browsableBooks.find((book) => book.id === openDocument.id)
+    : undefined;
   const shelfKind = view === "books" ? "教材" : "试卷";
   const shelfView = view === "books" ? "books" : "papers";
   const activeFilters = shelfFilters[shelfView];
   const visibleDocuments = isShelf ? filterLibraryDocuments(documents, activeFilters) : [];
   const wideChapter = view === "books" && !!openDocument;
   return <main className={"mx-auto min-w-0 px-4 py-7 sm:px-8 sm:py-10 " + (wideChapter ? "max-w-[1440px]" : "max-w-6xl")}>
-    <h1 className="mb-5 text-3xl font-semibold sm:text-4xl">数学知识库</h1>
-    <div role="group" aria-label="知识库功能" className="mb-6 flex flex-wrap gap-2 border-b pb-4">
-      {views.map(({ id, label, icon: Icon }) => <Button key={id} variant={view === id ? "default" : "ghost"}
-        aria-pressed={view === id} onClick={() => { if (view !== id) reset(); setView(id); setOpenId(""); }}><Icon />{label}</Button>)}
+    <div role="group" aria-label="知识库功能">
+    <div className="library-heading">
+      <h1 className="text-3xl font-semibold sm:text-4xl">数学知识库</h1>
+      <div className="flex flex-wrap items-center gap-4">
+        <a href="/knowledge/graph"><Network size={17} aria-hidden="true" />教材知识图谱</a>
+        <a href="/knowledge/concepts"><BookOpen size={17} aria-hidden="true" />教材概念</a>
+      </div>
+    </div>
+    <div className="library-tabs">
+      {views.map(({ id, label, icon: Icon }) => <button key={id} type="button"
+        aria-pressed={view === id} onClick={() => { if (view !== id) reset(); setReturnId(""); setView(id); setOpenId(""); setServerDetail(null); }}><Icon aria-hidden="true" size={17} />{label}</button>)}
+    </div>
     </div>
     {libraryError && <p role="alert" className="mt-4 text-sm text-destructive">{libraryError}</p>}
     {paperState.error && <p role="alert" className="mt-4 text-sm text-destructive">{paperState.error}</p>}
-    {serverCatalogError && <p role="alert" className="mt-4 text-sm text-destructive">后台教材暂时无法读取，内置教材仍可查看。</p>}
+    {serverCatalogError && <p role="alert" className="mt-4 text-sm text-destructive">{textbooks.length ? "后台教材暂时无法读取，本地已存教材仍可查看。" : "教材库暂时无法读取，请稍后重试。"}</p>}
     {view === "papers" && practiceArchiveError && <p role="alert" className="mb-4 text-sm text-destructive">试卷 PDF 档案暂时无法读取，题库试卷仍可查看。</p>}
     {isShelf && (openDocument
       ? serverTextbookId.test(openDocument.id) && !openDocument.nodes.length
-        ? <section className="space-y-3"><Button variant="ghost" onClick={() => setOpenId("")}>返回教材</Button>
+        ? <section className="space-y-3"><Button variant="ghost" onClick={backToShelf}>返回教材</Button>
           <h2 className="text-xl font-semibold">{openDocument.title}</h2>
           {serverDetail?.id === openId && serverDetail.error
-            ? <><p role="alert">{serverDetail.error}</p><Button variant="outline" onClick={() => setDetailRetry((value) => value + 1)}>重试</Button></>
+            ? <><p role="alert">{serverDetail.error}</p><Button variant="outline" onClick={() => { setServerDetail(null); setDetailRetry((value) => value + 1); }}>重试</Button></>
             : <p role="status">正在读取教材卡片…</p>}
         </section>
-        : <LibraryGraph key={openDocument.id} document={openDocument} kind={shelfKind} onBack={() => setOpenId("")}
-          initialSection={openChapterPreview && openDocument.id === previewTextbookId ? previewSectionTitle : undefined} />
+        : <LibraryGraph key={openDocument.id} document={openDocument} kind={shelfKind} onBack={backToShelf}
+          textbookActions={openPersonalBook && <label className="flex min-h-10 items-center gap-2 text-sm">
+            <input type="checkbox" checked={openPersonalBook.allowAiUse}
+              onChange={(event) => updateAiConsent(openPersonalBook.id, event.target.checked)} />
+            允许将匹配教材摘录发送给 DeepSeek（最多 4 条）
+          </label>}
+          initialSection={!fromShelf && openChapterPreview && openDocument.id === previewTextbookId ? previewSectionTitle : undefined}
+          initialEntry={!fromShelf && openDocument.id === initialBookId ? initialEntryId : undefined} />
       : <>
+        {view === "books" && initialBookId && openId === initialBookId && !serverCatalogError &&
+          <p role="status" className="mb-4 text-sm text-muted-foreground">当前教材库找不到链接所指的教材。</p>}
         {openChapterPreview && !serverCatalogError && !serverBooks.some(({ id }) => id === previewTextbookId) &&
           <p role="status" className="mb-4 text-sm text-muted-foreground">当前环境尚未加载《工科数学分析基础（下册）》的第五章数据。</p>}
         <LibraryFilterBar kind={shelfKind} documents={documents} count={visibleDocuments.length} value={activeFilters}
+          paperView={paperView} onPaperView={setPaperView}
           onChange={(filters) => setShelfFilters((previous) => ({ ...previous, [shelfView]: filters }))} />
         {documents.length > 0 && visibleDocuments.length === 0
           ? <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">没有符合过滤条件的{shelfKind}。</p>
-          : <LibraryShelf key={`${view}:${visibleDocuments.map(({ id }) => id).join(",")}`} documents={visibleDocuments} kind={shelfKind} onOpen={setOpenId} />}
+          : <LibraryShelf key={view} documents={visibleDocuments} kind={shelfKind} onOpen={openFromShelf}
+              list={view === "papers" && paperView === "list"} returnId={returnId} ready={ready} />}
       </>)}
-    {view === "manage" && <>
-    <h2 className="text-xl font-semibold">本地资料</h2>
-    <p className="my-3 text-sm text-muted-foreground">教材与试卷由维护者在后台入库。这里仅用于管理当前浏览器已有的资料。</p>
-    {error && <p role="alert" className="mb-4 rounded-lg border p-3 text-sm text-destructive">{error}</p>}
-    {books.length > 0 && <section aria-label="我的PDF教材" className="mt-5 space-y-4 rounded-xl border p-4"><h2 className="font-medium">我的PDF教材（仅当前浏览器）</h2>
-      {books.map((book) => <div key={book.id} className="space-y-2 border-t pt-3"><p className="break-all text-sm font-medium">{book.title} · {book.pages.length}页{book.cards && ` · ${book.cards.length} 张核对卡片`}{book.ocrDraft && " · OCR 草稿"}</p><p className="break-all text-xs text-muted-foreground">{book.fileName} · 文字保存在本机，清除网站数据会丢失；原PDF请自行保管。</p>
-        {book.cards && <details className="text-sm"><summary className="cursor-pointer py-1">管理核对卡片与答疑授权</summary>
-          <label className="my-2 flex items-start gap-2"><input type="checkbox" checked={book.allowAiUse} onChange={(event) => manage(() => setPersonalAiConsent(book.id, event.target.checked))} />允许向 DeepSeek 发送匹配的知识点和例题（最多4条，不发送原PDF）</label>
-          {book.cards.length ? <ul className="max-h-72 space-y-2 overflow-y-auto">{book.cards.map((card) => <li key={card.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"><span className="min-w-0 break-words">{card.metadata.title} · {textbookCardKinds[card.metadata.category]} · 第{pageRangeLabel(card.pageNumber, card.metadata.pageEnd)}页</span><Button type="button" variant="outline" size="sm" onClick={() => { if (window.confirm(`撤下“${card.metadata.title}”？它将不再被检索，已有答疑引用不变。`)) manage(() => withdrawPersonalCard(book.id, card.id)); }}>撤下卡片</Button></li>)}</ul>
-            : <p className="text-muted-foreground">没有可检索的已核对卡片，不会回退到整页摘录。</p>}
-        </details>}
-        {!book.cards && <details className="text-sm"><summary className="cursor-pointer py-1">{book.ocrDraft ? "旧 OCR 草稿（不参与教材展示和检索）" : "管理原文页"}</summary>
-          <ul className="max-h-72 space-y-2 overflow-y-auto">{book.pages.map((page) => <li key={page.pageNumber} className="flex items-center justify-between gap-2 border-t py-1">
-            <span>PDF 第 {page.pageNumber} 页</span><Button variant="outline" size="sm" onClick={() => { if (window.confirm(`确定移除第 ${page.pageNumber} 页摘录？`)) manage(() => removePersonalPage(book.id, page.pageNumber)); }}>移除此页</Button>
-          </li>)}</ul>
-        </details>}
-        <Button type="button" variant="ghost" size="sm" onClick={() => { if (window.confirm(`确定移除“${book.title}”的本地文字吗？此操作不可撤销，原PDF和其他记录不会删除。`)) manage(() => removePersonalBook(book.id)); }}>移除这份个人教材</Button>
-      </div>)}
-    </section>}
-    {paperState.papers.length > 0 && <section aria-label="管理本地试卷" className="mt-6 space-y-3 rounded-xl border p-4">
-      <h3 className="font-semibold">本地试卷</h3>
-      {paperState.papers.map(({ id, paper }) => <details key={id} className="space-y-3 border-t pt-3 text-sm">
-        <summary className="cursor-pointer break-words font-medium">{paper.title} · {paper.questions.length} 题</summary>
-        <ul className="max-h-72 space-y-2 overflow-y-auto">{paper.questions.map((question, index) => <li key={question.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-          <a href={questionSolveHref(practiceQuestionText(question))} className="min-w-0 break-words text-primary underline underline-offset-4">第 {index + 1} 题 · {question.questionType}</a>
-          <Button variant="outline" size="sm" onClick={() => { if (window.confirm(`确定从本地试卷移除第 ${index + 1} 题？`)) manage(() => setPaperState({ papers: removePersonalPaper(id, question.id), error: "" })); }}>移除此题</Button>
-        </li>)}</ul>
-        <Button variant="ghost" size="sm" onClick={() => { if (window.confirm(`确定移除整份试卷「${paper.title}」？`)) manage(() => setPaperState({ papers: removePersonalPaper(id), error: "" })); }}>移除整份试卷</Button>
-      </details>)}
-    </section>}
-    </>}
     {view === "search" && <>
     <section aria-label="教材检索对话" className="mt-6 min-w-0">
       {submittedQuery && <div className="mb-4 ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-sm bg-secondary px-4 py-3 text-sm"><p className="sr-only">本次检索问题</p><p className="whitespace-pre-wrap break-words"><MathText value={submittedQuery} /></p></div>}
       {busy && <p role="status" className="py-3 text-sm text-muted-foreground">正在检索课程资料…</p>}
       {error && <p role="alert" className="rounded-xl border border-destructive/30 p-4 text-sm text-destructive">{error}{!result && " 输入与教材选择已保留。"}</p>}
+      {submittedQuery && <KnowledgeRetrievalDetails key={submittedQuery} query={submittedQuery} scope={scope} result={result}
+        papers={paperRetrieval} local={localRetrieval} localOnly={localOnly} busy={busy} error={error} />}
       {result && <KnowledgeEvidence rag={result} preview />}
-      {submittedQuery && scope !== "books" && <section aria-label="试卷检索结果" className="my-4 space-y-2 rounded-xl border bg-card p-4">
+      {paperRetrieval && <section aria-label="试卷检索结果" className="my-4 space-y-2 rounded-xl border bg-card p-4">
         <h3 className="text-sm font-semibold">试卷检索结果</h3>
-        {!paperMatches.length && <p className="text-sm text-muted-foreground">没有匹配的试卷题目。</p>}
-        {paperMatches.map(({ id, document, node }) => <article key={id} className="rounded-lg border px-3 py-2">
+        {!paperRetrieval.matches.length && <p className="text-sm text-muted-foreground">没有匹配的试卷题目。</p>}
+        {paperRetrieval.matches.map(({ id, document, node }) => <article key={id} className="rounded-lg border px-3 py-2">
           <h4 className="text-sm font-medium"><a href={libraryQuestionHref(node)} className="text-primary underline underline-offset-4">{document.title} · {node.title} · {node.group}</a></h4>
           <details className="mt-2 text-sm"><summary className="cursor-pointer">预览题目</summary>
             <div className="mt-3"><LibraryNodeContent node={node} /></div>
@@ -225,7 +245,7 @@ export function KnowledgeSearch({ serverBooks = [], serverCatalogError = false, 
       <label className="block"><span className="px-2 text-sm font-medium">想查什么知识？</span><Textarea aria-label="检索课程知识的问题" placeholder="例如：导数为零的点一定是极值点吗？" value={query} maxLength={2000} onChange={(event) => { reset(); setQuery(event.target.value); }} onKeyDown={(event) => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} className="mt-1 min-h-20 max-h-48 resize-y overflow-y-auto border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent" /></label>
       <MathInputPreview value={query} />
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t pt-3">
-        <label className="space-y-1 text-xs text-muted-foreground">检索范围<select value={scope} onChange={(event) => { reset(); setScope(event.target.value); }} className="block h-10 rounded-lg border bg-background px-2 text-sm text-foreground"><option value="all">教材和试卷</option><option value="books">只查教材</option><option value="papers">只查试卷</option></select></label>
+        <label className="space-y-1 text-xs text-muted-foreground">检索范围<select value={scope} onChange={(event) => { reset(); setScope(event.target.value as KnowledgeSearchScope); }} className="block h-10 rounded-lg border bg-background px-2 text-sm text-foreground"><option value="all">教材和试卷</option><option value="books">只查教材</option><option value="papers">只查试卷</option></select></label>
         {scope !== "papers" && <label className="min-w-0 flex-1 basis-48 space-y-1 sm:max-w-sm"><span className="text-xs text-muted-foreground">检索教材</span>
           <select aria-label="检索教材" value={textbookId} disabled={!ready} onChange={(event) => selectTextbook(event.target.value)} className="h-10 w-full min-w-0 rounded-lg border bg-background px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <option value="all">全部已收录教材</option>

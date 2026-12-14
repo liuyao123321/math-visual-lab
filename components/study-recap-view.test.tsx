@@ -3,18 +3,33 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMathLabStore } from "@/lib/store";
 import { emptyLearning, useLearningStore } from "@/lib/learning-store";
 import { downloadStudyRecapImage } from "@/lib/study-recap-image";
+import { recapDemo, recapDemoDate } from "@/testdata/study-recap";
+import { mistakeFixture } from "@/testdata/mistake-view";
+import samplePaper from "@/testdata/practice-demo.json";
+import { importedPracticeSchema } from "@/lib/imported-practice";
 import { StudyRecapView } from "./study-recap-view";
 
 vi.mock("gsap", () => ({ gsap: { matchMedia: () => ({ add: vi.fn(), revert: vi.fn() }) } }));
 vi.mock("@/lib/study-recap-image", () => ({ downloadStudyRecapImage: vi.fn(async () => undefined) }));
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.clearAllMocks(); vi.useRealTimers(); });
+
+function renderStoredRecap() {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(recapDemoDate + "T12:00:00"));
+  useMathLabStore.setState({ hydrated: true, mistakes: recapDemo.mistakes.map((item) => ({ ...mistakeFixture(item.id), ...item })) });
+  const [{ paper }] = importedPracticeSchema.parse([samplePaper]);
+  useLearningStore.setState({ hydrated: true, data: { ...emptyLearning, activityDays: [...recapDemo.activityDays],
+    sessions: recapDemo.sessions.map(({ submittedAt }, index) => ({ id: String(index), createdAt: "2026-09-01", origin: "imported",
+      paper, submittedAt, answers: {}, feedback: {} })) } });
+  render(<StudyRecapView />);
+}
 
 describe("learning recap", () => {
-  it("opens the labelled example, navigates to its chapters and exports an example card", async () => {
+  it("opens saved recap records, navigates to their chapters and exports a card", async () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    render(<StudyRecapView demo />);
-    expect(screen.getByText("示例数据")).toBeInTheDocument();
+    renderStoredRecap();
+    expect(screen.queryByText("示例数据")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "开始回顾" }));
     expect(screen.getByRole("heading", { name: "学习日历" })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole("heading", { name: "学习日历" }), { key: "ArrowRight" });
@@ -24,12 +39,12 @@ describe("learning recap", () => {
     fireEvent.click(screen.getByRole("button", { name: "回顾卡片" }));
     fireEvent.click(screen.getByRole("button", { name: "保存回顾卡片" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("已生成学习回顾图片"));
-    expect(downloadStudyRecapImage).toHaveBeenCalledWith(expect.objectContaining({ range: { start: "2026-11-01", end: "2026-11-30" }, related: 11, mastered: 11 }), true);
+    expect(downloadStudyRecapImage).toHaveBeenCalledWith(expect.objectContaining({ range: { start: "2026-11-01", end: "2026-11-30" }, related: 11, mastered: 11 }));
   });
 
   it("recalculates each section after switching presets or applying a valid custom range", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    render(<StudyRecapView demo />);
+    renderStoredRecap();
     fireEvent.click(screen.getByRole("button", { name: "近 90 天" }));
     fireEvent.click(screen.getByRole("button", { name: "回顾卡片" }));
     expect(screen.getByText("24", { selector: "dd" })).toBeInTheDocument();
@@ -48,7 +63,7 @@ describe("learning recap", () => {
 
   it("shows a chronological heatmap with accessible dates, weekly counts and a cumulative view", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    render(<StudyRecapView demo />);
+    renderStoredRecap();
     fireEvent.click(screen.getByRole("button", { name: "开始回顾" }));
     expect(screen.queryByText("查看数据口径")).toBeNull();
     expect(screen.getByRole("group", { name: "每日活动热力图" })).toBeInTheDocument();
@@ -60,12 +75,13 @@ describe("learning recap", () => {
     expect(screen.getByRole("status")).toHaveTextContent("条累计记录");
   });
 
-  it("offers a separate sample if personal records are empty", () => {
+  it("shows a clean empty state with a real tutoring entry", () => {
     useMathLabStore.setState({ hydrated: true, mistakes: [] });
     useLearningStore.setState({ hydrated: true, data: emptyLearning });
-    render(<StudyRecapView demo={false} />);
+    render(<StudyRecapView />);
     expect(screen.getByText("这段时间还没有学习记录。")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "看示例回顾" })).toHaveAttribute("href", "/report?recap=demo");
+    expect(screen.getByRole("link", { name: "开始答疑" })).toHaveAttribute("href", "/solve");
+    expect(screen.queryByRole("link", { name: /示例/ })).not.toBeInTheDocument();
     expect(screen.queryByText("示例数据")).toBeNull();
   });
 });

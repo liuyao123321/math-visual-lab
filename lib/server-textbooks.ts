@@ -10,8 +10,19 @@ export const serverBookSchema = z.object({
 export type ServerBook = z.infer<typeof serverBookSchema>;
 export const serverBookCardsSchema = z.array(evidenceCardSchema);
 
+const publicTextbookCovers = new Set([
+  "db-book-engineering-analysis-1",
+  "db-book-engineering-analysis-2",
+  "db-book-linear-algebra-geometry",
+  "db-book-probability-statistics-5",
+]);
+
+export function publicTextbookCoverUrl(id: string) {
+  return publicTextbookCovers.has(id) ? `/textbook-covers/${id}.jpg` : undefined;
+}
+
 export function textbookCoverUrl(id: string) {
-  return `/api/knowledge/textbook/cover?id=${encodeURIComponent(id)}`;
+  return publicTextbookCoverUrl(id) ?? `/api/knowledge/textbook/cover?id=${encodeURIComponent(id)}`;
 }
 
 export const serverBookListSql = `

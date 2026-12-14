@@ -18,6 +18,7 @@ const seriesCards = [
 
 vi.mock("@server-textbook-store", () => ({
   listServerBooks: async () => [testTextbook],
+  readServerGraphRows: async () => null,
   readServerCards: async (ids?: string[]) => [
     ...(!ids || ids.includes(testTextbook.id) ? [testTextbookCard] : []),
     ...(ids?.includes(graphTextbook.id) ? graphCards : []),

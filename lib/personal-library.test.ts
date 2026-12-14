@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { importLocalOcrDraft, savePersonalBook, readPersonalLibrary, PERSONAL_LIBRARY_KEY, removePersonalBook, setPersonalAiConsent, personalChunks, searchPersonalExcerpts, mergePersonalEvidence, emptyPersonalSnapshot } from "./personal-library";
+import { importLocalOcrDraft, savePersonalBook, readPersonalLibrary, PERSONAL_LIBRARY_KEY, setPersonalAiConsent, personalChunks, searchPersonalExcerpts, mergePersonalEvidence, emptyPersonalSnapshot } from "./personal-library";
 import { personalBookFixture as book } from "@/testdata/personal-library";
 import { personalTutorExcerptsSchema, ragSnapshotSchema } from "./rag/schema";
 import { citationError } from "./rag/citations";
@@ -87,8 +87,8 @@ describe("personal PDF library", () => {
     localStorage.setItem("mathlab.mistakes.v1", "preserve"); savePersonalBook(book);
     setPersonalAiConsent(book.id, true);
     expect(readPersonalLibrary().books[0].allowAiUse).toBe(true);
-    removePersonalBook(book.id);
-    expect(readPersonalLibrary().books).toEqual([]);
+    setPersonalAiConsent(book.id, false);
+    expect(readPersonalLibrary().books).toEqual([{ ...book, allowAiUse: false }]);
     expect(localStorage.getItem("mathlab.mistakes.v1")).toBe("preserve");
   });
 });

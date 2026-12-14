@@ -1,0 +1,109 @@
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  width: min(100%, 80rem);
+  margin-inline: auto;
+  padding: clamp(3rem, 6vw, 6rem) clamp(1.25rem, 5vw, 4rem);
+}
+
+.home-hero-copy { min-width: 0; }
+
+.home-headline {
+  color: var(--foreground);
+  font-size: clamp(2.75rem, 6vw, 5.5rem);
+  font-weight: 600;
+  line-height: 1.19;
+  letter-spacing: -.035em;
+}
+
+.home-action { margin-block-start: 1.5rem; }
+.home-description {
+  max-width: 25em;
+  color: var(--home-note);
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.8;
+}
+
+.home-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  margin-block-start: 1.5rem;
+  padding-inline: 1.65rem;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 600;
+  transition: background-color 160ms ease;
+}
+.home-start:hover { background: color-mix(in srgb, var(--primary) 88%, var(--background)); }
+.home-start:focus-visible, .home-example-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+.home-example {
+  --plot-curve: #2f5943;
+  --plot-axis: #8c9085;
+  --plot-dots: #2f5943;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.dark .home-example {
+  --plot-curve: #a4c7ab;
+  --plot-axis: #a0a699;
+  --plot-dots: #a4c7ab;
+}
+
+.home-example-caption { padding: clamp(1.1rem, 2.5vw, 1.65rem) clamp(1.15rem, 3vw, 2rem) 0; }
+.home-example-caption h2 { font-size: clamp(1.125rem, 2vw, 1.45rem); font-weight: 650; }
+.home-example-equation {
+  margin-block-start: .3rem;
+  font: 1.2rem/1.7 "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+}
+.home-example-equation sup { font-size: .7em; }
+.home-example-plot { display: block; width: 100%; max-height: 18rem; padding: .35rem clamp(.5rem, 1.5vw, 1rem) 0; }
+.home-example-plot path { fill: none; vector-effect: non-scaling-stroke; }
+.home-example-grid { stroke: var(--border); stroke-width: 1; }
+.home-example-axes { stroke: var(--plot-axis); stroke-width: 1; }
+.home-example-guide { stroke: var(--plot-axis); stroke-width: 1; stroke-dasharray: 3 4; }
+.home-example-curve { stroke: var(--plot-curve); stroke-width: 2; }
+.home-example-points { fill: var(--plot-dots); stroke: var(--card); stroke-width: 1.5; }
+.home-example-ticks { fill: var(--muted-foreground); font-size: 12px; font-family: "Cambria Math", "Times New Roman", serif; }
+.home-example-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem 1rem;
+  border-block-start: 1px solid var(--border);
+  padding: .5rem clamp(1.15rem, 3vw, 2rem);
+}
+.home-example-result dl { display: flex; flex-wrap: wrap; gap: .35rem clamp(.85rem, 2vw, 1.5rem); }
+.home-example-result dl div { display: flex; align-items: baseline; gap: .35rem; }
+.home-example-result dt { color: var(--muted-foreground); font-size: .8125rem; }
+.home-example-result dd { font: 1.125rem/1.5 "Cambria Math", "Times New Roman", serif; }
+.home-example-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primary);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+.home-example-link:hover { text-decoration-thickness: 2px; }
+
+@media (max-width: 720px) {
+  .home-hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-block: 2.25rem 2.5rem; }
+  .home-headline { font-size: clamp(2.55rem, 8.5vw, 3.75rem); }
+  .home-action { margin-block-start: 1rem; }
+  .home-start { margin-block-start: 1.15rem; }
+  .home-example-plot { max-height: 14rem; }
+}

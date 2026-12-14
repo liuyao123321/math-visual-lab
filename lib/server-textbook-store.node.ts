@@ -1,8 +1,10 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { cachePublicCards } from "./rag/card-cache";
 import { dirname, join } from "node:path";
 import { openTextbookDb, textbookDbPath } from "./textbook-db.mjs";
 import { availableTextbooks } from "./textbooks";
-import { serverBookCardsSchema, serverBookListSql, serverBookSchema, serverCardsQuery } from "./server-textbooks";
+import { publicTextbookCoverUrl, serverBookCardsSchema, serverBookListSql, serverBookSchema, serverCardsQuery } from "./server-textbooks";
+import type { TextbookGraphQuery } from "./textbook-graph";
 
 function coverPath(id: string) {
   return join(dirname(textbookDbPath()), "textbook-covers", `${id}.jpg`);
@@ -17,7 +19,9 @@ export async function listServerBooks() {
   if (!db) return [];
   try {
     return serverBookSchema.array().parse(db.prepare(serverBookListSql).all())
-      .map((book) => existsSync(coverPath(book.id)) ? { ...book, hasCover: true } : book);
+      .map((book) => ({
+        ...book, hasCover: Boolean(publicTextbookCoverUrl(book.id)) || existsSync(coverPath(book.id)),
+      }));
   } finally { db.close(); }
 }
 
@@ -34,7 +38,15 @@ export async function readServerBookCover(id: string): Promise<ArrayBuffer | nul
   }
 }
 
-export async function readServerCards(ids?: string[], evidenceOnly = false) {
+function textbookRevision() {
+  const path = textbookDbPath();
+  return [path, path + "-wal"].map((file) => {
+    const stat = statSync(file, { throwIfNoEntry: false, bigint: true });
+    return [file, stat?.ino, stat?.mtimeNs, stat?.size].join(":");
+  }).join("|");
+}
+
+export const readServerCards = cachePublicCards(async (ids, evidenceOnly = false) => {
   if (ids && !ids.length) return [];
   const db = openTextbookDb();
   if (!db) return [];
@@ -42,5 +54,13 @@ export async function readServerCards(ids?: string[], evidenceOnly = false) {
     const { sql, params } = serverCardsQuery(ids, evidenceOnly);
     const rows = db.prepare(sql).all(...params);
     return serverBookCardsSchema.parse(rows.map((row) => JSON.parse(String(row.payload))));
+  } finally { db.close(); }
+}, textbookRevision);
+
+export async function readServerGraphRows({ sql, params }: TextbookGraphQuery): Promise<unknown[] | null> {
+  const db = openTextbookDb();
+  if (!db) return null;
+  try {
+    return db.prepare(sql).all(...params);
   } finally { db.close(); }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Keyboard, Type } from "lucide-react";
 import type { MathfieldElement } from "mathlive";
 import { MathFormula, MathText } from "@/components/math-formula";
@@ -60,17 +60,18 @@ type Props = Omit<ComponentProps<"textarea">, "value" | "onChange" | "onKeyDown"
   value: string;
   onValueChange: (value: string) => void;
   onSubmitShortcut: () => void;
+  inputActions?: ReactNode;
 };
 
-export function MathQuestionInput({ value, onValueChange, disabled, maxLength, onSubmitShortcut, ...props }: Props) {
+export function MathQuestionInput({ value, onValueChange, disabled, maxLength, onSubmitShortcut, inputActions, ...props }: Props) {
   const editor = useRef<HTMLTextAreaElement>(null);
   const field = useRef<MathfieldElement>(null);
-  const lastValue = useRef(value);
+  const [lastValue, setLastValue] = useState(value);
   const [edit, setEdit] = useState<(ReturnType<typeof mathEditAt> & { select: boolean }) | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [category, setCategory] = useState(0);
   const [limitReached, setLimitReached] = useState(false);
-  const visual = !!edit && lastValue.current === value;
+  const visual = !!edit && lastValue === value;
   const group = groups[category];
 
   useLayoutEffect(() => {
@@ -79,13 +80,16 @@ export function MathQuestionInput({ value, onValueChange, disabled, maxLength, o
     input.setValue(edit.latex, { silenceNotifications: true });
     input.position = input.lastOffset;
     input.focus();
+    if (window.matchMedia?.("(max-width: 639px) and (max-height: 740px)").matches) {
+      input.scrollIntoView?.({ block: "start" });
+    }
     if (edit.select && edit.latex) input.executeCommand("selectAll");
   }, [edit, status, visual]);
 
   async function openMath() {
     const input = editor.current;
     if (!input || disabled) return;
-    lastValue.current = value;
+    setLastValue(value);
     const { selectionStart, selectionEnd } = input;
     setEdit({ ...mathEditAt(value, selectionStart, selectionEnd), select: selectionStart !== selectionEnd });
     setLimitReached(false);
@@ -125,7 +129,7 @@ export function MathQuestionInput({ value, onValueChange, disabled, maxLength, o
     }
     setLimitReached(false);
     if (next === value) return;
-    lastValue.current = next;
+    setLastValue(next);
     onValueChange(next);
   }
 
@@ -144,38 +148,39 @@ export function MathQuestionInput({ value, onValueChange, disabled, maxLength, o
       }} />
     {visual && edit && <div className="question-math-editor min-w-0 rounded-xl border border-input bg-background p-3 focus-within:ring-2 focus-within:ring-ring">
       {edit.before.trim() && <div className="mb-1 min-w-0 break-words text-sm"><MathText value={edit.before} /></div>}
-      {status === "ready" ? createElement("math-field", {
-        ref: field,
-        "aria-label": "数学公式",
-        "math-virtual-keyboard-policy": "manual",
-        "popover-policy": "off",
-        "read-only": disabled ? "" : undefined,
-        className: "question-math-field",
-        onInput: (event: Event) => syncFormula(event.currentTarget as MathfieldElement),
-      }) : <p role="status" className="py-3 text-sm text-muted-foreground">
+      {status === "ready" ? <math-field
+        ref={field}
+        aria-label="数学公式"
+        math-virtual-keyboard-policy="manual"
+        popover-policy="off"
+        read-only={disabled ? "" : undefined}
+        className="question-math-field"
+        onInput={(event) => syncFormula(event.currentTarget)}
+      /> : <p role="status" className="py-3 text-sm text-muted-foreground">
         {status === "error" ? "公式编辑器加载失败，可切回自然语言继续输入。" : "正在加载公式编辑器…"}
       </p>}
       {edit.after.trim() && <div className="mt-1 min-w-0 break-words text-sm"><MathText value={edit.after} /></div>}
     </div>}
-    <div className="flex flex-wrap gap-1" role="group" aria-label="题目输入方式">
+    <div className="question-input-tools flex flex-wrap items-center gap-1" role="group" aria-label="题目输入方式">
       <Button type="button" variant={visual ? "ghost" : "secondary"} size="sm" className="min-h-9"
         aria-pressed={!visual} disabled={disabled} onClick={openText}>
         <Type aria-hidden="true" /> 自然语言
       </Button>
-      <Button type="button" variant={visual ? "secondary" : "outline"} size="sm" className="min-h-9"
+      <Button type="button" variant={visual ? "secondary" : "ghost"} size="sm" className="min-h-9"
         aria-pressed={visual} disabled={disabled} onClick={() => { if (!visual || status === "error") void openMath(); }}>
         <Keyboard aria-hidden="true" /> 数学输入
       </Button>
+      {inputActions}
     </div>
     {limitReached && <p role="status" className="text-xs text-muted-foreground">题目最多 {maxLength} 字，请缩短题目后再插入。</p>}
     {hasUnfilledMathSlot(value) && <p role="status" className="text-xs text-muted-foreground">公式还有空格待填，填完后再开始解析。</p>}
-    {visual && status === "ready" && <div className="space-y-3 rounded-xl border bg-muted/40 p-3">
+    {visual && status === "ready" && <div className="question-symbols space-y-3 rounded-xl border bg-muted/40 p-3">
         <div className="flex flex-wrap gap-1 border-b pb-2" role="group" aria-label="数学符号分类">
           {groups.map(({ label }, index) => <Button type="button" key={label} size="sm" className="min-h-9 px-2"
             variant={index === category ? "default" : "ghost"} disabled={disabled} aria-pressed={index === category}
             onClick={() => setCategory(index)}>{label}</Button>)}
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={group.label + "符号"}>
+        <div className="question-symbol-keys flex flex-wrap gap-2" role="group" aria-label={group.label + "符号"}>
           {group.keys.map(([label, template, face]) => <Button type="button" key={label} variant="outline" disabled={disabled}
             aria-label={label} title={label} className="h-auto min-h-11 min-w-11 max-w-full px-2 py-2"
             onMouseDown={(event) => event.preventDefault()}

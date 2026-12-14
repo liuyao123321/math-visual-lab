@@ -1,5 +1,7 @@
 # 知数实验室 AI 交接文档
 
+界面迭代请接续 [长期 UI 路线图](docs/UI-ROADMAP.md)。本地预览使用 [5173 端口](http://localhost:5173/solve)，每轮按页面更新进度和验收记录。
+
 这是下一位 AI 维护者的入口，也是项目进度记录。项目是面向大学生的数学答疑网站，主要流程是输入题目、查看分步解析和图像、整理错题、复习。仓库为 [liuyao123321/math-visual-lab](https://github.com/liuyao123321/math-visual-lab)，默认维护分支为 `main`。
 
 ## 先确认你拿到的是哪一份代码

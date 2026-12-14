@@ -1,0 +1,231 @@
+{
+  "schemaVersion": 1,
+  "concepts": [
+    {
+      "id": "jacobian-matrix",
+      "name": "雅可比矩阵",
+      "scope": "向量值函数的一阶导数矩阵，行对应输出分量，列对应输入坐标。矩阵可以是长方形。",
+      "aliases": ["Jacobi 矩阵", "Jacobian matrix"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-2:ch5-jacobian-matrix", "role": "definition", "rationale": "以各输出分量对输入坐标的偏导数定义矩阵，同时说明全微分的矩阵表示。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-jacobian-chain-rule", "role": "application", "rationale": "通过两个雅可比矩阵相乘得到复合映射的导数矩阵。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-jacobian-example", "role": "example", "rationale": "逐行计算两个分量的偏导，代入指定点后与微分向量相乘。" }
+      ]
+    },
+    {
+      "id": "jacobian-determinant",
+      "name": "雅可比行列式",
+      "scope": "同维可微映射的一阶导数矩阵的行列式。其符号记录局部取向，绝对值参与面积或体积的换算。",
+      "aliases": ["Jacobi 行列式", "Jacobian determinant", "雅可比矩阵的行列式"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-2:ch6-jacobian-2d", "role": "definition", "rationale": "写出二维换元的有符号行列式，再取绝对值作为面积倍率。" },
+        { "cardId": "db-book-engineering-analysis-2:ch6-jacobian-3d", "role": "treatment", "rationale": "用三维导数方阵的行列式表示三重积分换元中的体积缩放。" }
+      ]
+    },
+    {
+      "id": "jacobian-measure-factor",
+      "name": "雅可比因子",
+      "scope": "用于同维变量变换的非负测度倍率，即相应方向上雅可比行列式的绝对值。密度换算时须核对使用的是正向还是逆向变换。",
+      "aliases": ["雅可比绝对值", "Jacobian factor"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-2:ch6-jacobian-2d", "role": "treatment", "rationale": "从新坐标映射到原区域时，面积元乘该方向行列式的绝对值。" },
+        { "cardId": "db-book-engineering-analysis-2:ch6-jacobian-3d", "role": "treatment", "rationale": "三重积分中的体积元也按对应映射的非负倍率换算。" },
+        { "cardId": "db-book-engineering-analysis-2:ch6-jacobian-uv-ex", "role": "example", "rationale": "先解出所选象限上的逆变换，再以其雅可比因子计算积分。" },
+        { "cardId": "db-book-probability-statistics-5:joint-product-ratio-density", "role": "application", "rationale": "求比值密度时先用逆变换把新坐标换回原随机变量，加入雅可比绝对值后再对剩余变量积分。" }
+      ]
+    },
+    {
+      "id": "hessian-matrix",
+      "name": "海森矩阵",
+      "scope": "标量多元函数的二阶偏导数矩阵。二维驻点的二阶极值判据是它的一种应用，判据另有假设。",
+      "aliases": ["Hesse 矩阵", "Hessian 矩阵", "黑塞矩阵"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-2:ch5-hessian-extrema", "role": "treatment", "rationale": "用二元函数的三个二阶偏导构成对称矩阵，并说明驻点判别的适用条件。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-hessian-extremum-example", "role": "example", "rationale": "在两个驻点分别计算二阶项并根据矩阵的定性区分局部极值。" }
+      ]
+    },
+    {
+      "id": "hessian-extremum-test",
+      "name": "驻点的二阶极值判据",
+      "scope": "在二阶连续可微的标量函数的驻点，用二阶项的正定性或负定性判断严格局部极值。不定排除局部极值，半定情形需继续分析。",
+      "aliases": ["Hesse 矩阵极值判别", "海森矩阵判别法"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-2:ch5-hessian-extrema", "role": "treatment", "rationale": "在驻点陈述二阶判别，并说明二元情形判别式为零时可能失效。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-hessian-extremum-example", "role": "example", "rationale": "先求驻点，再用二阶导数矩阵在各点分别作判别。" }
+      ]
+    },
+    {
+      "id": "positive-definite-quadratic-form",
+      "name": "正定二次型",
+      "scope": "实二次型在每个非零向量上严格为正。对于其实对称表示矩阵，正定性可用特征值或顺序主子式判定。",
+      "aliases": ["实对称矩阵正定", "正定矩阵"],
+      "cards": [
+        { "cardId": "db-book-linear-algebra-geometry:positive-definite", "role": "definition", "rationale": "给出二次型的正定性定义及实对称矩阵的特征值判据。" },
+        { "cardId": "db-book-linear-algebra-geometry:positive-definite-factor", "role": "treatment", "rationale": "用合同变换和平方分解刻画正定矩阵。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-hessian-extrema", "role": "application", "rationale": "可用驻点处二阶项的正定性推出严格局部极小；卡片另列二阶可微与驻点条件。" }
+      ]
+    },
+    {
+      "id": "determinant",
+      "name": "行列式",
+      "scope": "方阵的标量值，教材可从低阶计算式或排列定义说明它。同维映射的雅可比行列式是该概念的具体应用。",
+      "aliases": ["determinant"],
+      "cards": [
+        { "cardId": "db-book-linear-algebra-geometry:det-permutation", "role": "definition", "rationale": "按排列及其逆序数写出任意阶方阵行列式的定义。" },
+        { "cardId": "db-book-linear-algebra-geometry:det-low-order", "role": "treatment", "rationale": "给出二、三阶行列式的展开规则及适用阶数。" },
+        { "cardId": "db-book-engineering-analysis-2:ch6-jacobian-2d", "role": "application", "rationale": "将二维导数方阵代入二阶行列式计算换元倍率。" },
+        { "cardId": "db-book-engineering-analysis-2:ch6-jacobian-3d", "role": "application", "rationale": "三维坐标变换使用相应的三阶行列式。" }
+      ]
+    },
+    {
+      "id": "set-operations",
+      "name": "集合的并、交、差与补",
+      "scope": "按元素归属定义并、交、差和相对于指定全集的补。概率论中事件是样本空间的子集，可以进行这些运算。",
+      "aliases": ["集合运算", "事件的集合运算"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-1:set-operations", "role": "definition", "rationale": "从集合元素的属于关系定义并、交和差，并说明补集依赖全集。" },
+        { "cardId": "db-book-probability-statistics-5:event-operations", "role": "treatment", "rationale": "把集合运算解释为事件同时发生、至少发生及相对于样本空间的补。" },
+        { "cardId": "db-book-probability-statistics-5:event-de-morgan", "role": "treatment", "rationale": "在同一样本空间中用德摩根律把并集的补转写成补集的交。" },
+        { "cardId": "db-book-probability-statistics-5:coin-event-ex", "role": "example", "rationale": "在三次掷硬币的离散样本空间按样本点列出事件。" }
+      ]
+    },
+    {
+      "id": "matrix-product",
+      "name": "矩阵乘法",
+      "scope": "按左矩阵行与右矩阵列逐项相乘再求和，要求相接的维数一致，顺序通常影响结果。",
+      "aliases": ["矩阵乘积", "matrix multiplication"],
+      "cards": [
+        { "cardId": "db-book-linear-algebra-geometry:matrix-product", "role": "definition", "rationale": "给出矩阵相乘的尺寸条件和每个乘积项的求和式。" },
+        { "cardId": "db-book-engineering-analysis-1:ode-linear-system-matrix", "role": "application", "rationale": "以系数矩阵乘状态向量表达多条一阶微分方程的各分量。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-jacobian-chain-rule", "role": "application", "rationale": "以矩阵乘法组合两层向量值函数的导数。" },
+        { "cardId": "db-book-probability-statistics-5:multiple-regression", "role": "application", "rationale": "回归中用设计矩阵与系数向量的乘积表示拟合，正规方程涉及转置矩阵乘积。" }
+      ]
+    },
+    {
+      "id": "real-inner-product",
+      "name": "实内积",
+      "scope": "实向量空间中的对称、双线性且正定的二元运算。标准坐标点积是一个具体实例，可据此定义范数和正交。",
+      "aliases": ["内积", "欧氏内积", "inner product"],
+      "cards": [
+        { "cardId": "db-book-linear-algebra-geometry:euclidean-inner-product", "role": "definition", "rationale": "以对称、线性和正定的条件定义实内积及欧氏空间。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-euclid-metric", "role": "treatment", "rationale": "在欧氏坐标空间用内积导出长度和距离。" },
+        { "cardId": "db-book-linear-algebra-geometry:inner-product-orthonormal", "role": "treatment", "rationale": "给出标准点积的计算，并用于刻画正交与标准正交基。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-gradient-direction", "role": "application", "rationale": "在可微条件下把方向导数表示为梯度与单位方向的内积。" }
+      ]
+    },
+    {
+      "id": "cauchy-sequence-criterion",
+      "name": "数列与点列的柯西收敛判据",
+      "scope": "在实数或有限维欧氏空间中，序列收敛当且仅当任意两项之差在下标充分大时任意小。该充分性依赖所在空间的完备性。",
+      "aliases": ["柯西收敛原理", "Cauchy 收敛原理", "点列的柯西收敛判据"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-1:sequence-cauchy", "role": "treatment", "rationale": "实数列的情形用两项之差的绝对值。" },
+        { "cardId": "db-book-engineering-analysis-2:ch5-cauchy-criterion", "role": "treatment", "rationale": "有限维欧氏空间的点列把绝对值换成差向量的范数。" }
+      ]
+    },
+    {
+      "id": "cauchy-series-criterion",
+      "name": "数项级数的柯西收敛判据",
+      "scope": "对数项级数的部分和使用柯西判据，要求任意充分靠后的有限尾段的和都任意小。",
+      "aliases": ["柯西收敛原理", "Cauchy 收敛原理", "级数的柯西收敛原理"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-2:ch7-cauchy-criterion", "role": "treatment", "rationale": "把部分和之差写成有限尾段的和，控制阈值必须适用于任意尾段长度。" },
+        { "cardId": "db-book-engineering-analysis-1:square-sum-cauchy-example", "role": "example", "rationale": "对平方倒数的部分和作尾和估计，验证部分和数列满足柯西条件。" },
+        { "cardId": "db-book-engineering-analysis-2:ch7-cauchy-p2-ex", "role": "example", "rationale": "在级数章节以统一控制有限尾段证明平方倒数级数收敛。" }
+      ]
+    },
+    {
+      "id": "cauchy-uniform-series-criterion",
+      "name": "函数项级数的柯西一致收敛判据",
+      "scope": "函数项级数的尾段和在整个定义域统一受控，截断点同时独立于自变量和尾段长度。",
+      "aliases": ["柯西一致收敛原理", "Cauchy 一致收敛原理"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-2:ch7-uniform-cauchy", "role": "treatment", "rationale": "量词要求同一个截断点对定义域内所有自变量同时有效。" }
+      ]
+    },
+    {
+      "id": "green-theorem-plane",
+      "name": "平面格林公式",
+      "scope": "平面区域边界上的有向线积分与域内旋度的二重积分相等，积分域与边界必须满足相应的光滑性和定向条件。",
+      "aliases": ["格林公式", "Green 公式", "Green's theorem"],
+      "cards": [
+        { "cardId": "db-book-engineering-analysis-2:ch6-green", "role": "treatment", "rationale": "陈述线积分与面积积分的等式以及边界方向。" },
+        { "cardId": "db-book-engineering-analysis-2:ch6-green-holes", "role": "treatment", "rationale": "将定向约定应用于含孔区域，明确内外边界的方向。" },
+        { "cardId": "db-book-engineering-analysis-2:ch6-green-area", "role": "application", "rationale": "选取旋度恒为一的场，将区域面积改写成边界积分。" },
+        { "cardId": "db-book-engineering-analysis-2:ch6-green-close-ex", "role": "example", "rationale": "补上直线段形成闭曲线，再用格林公式计算沿圆弧的积分。" }
+      ]
+    },
+    {
+      "id": "total-probability",
+      "name": "全概率公式",
+      "scope": "按互斥且穷尽的事件分割样本空间，把目标事件的概率写成各部分条件概率的加权和。",
+      "aliases": ["全概率", "law of total probability"],
+      "cards": [
+        { "cardId": "db-book-probability-statistics-5:total-probability", "role": "treatment", "rationale": "给出加权和，并明确所使用的条件事件应有正概率。" },
+        { "cardId": "db-book-probability-statistics-5:bayes-rule", "role": "application", "rationale": "贝叶斯公式用全概率对观察事件的概率作归一化。" }
+      ]
+    },
+    {
+      "id": "expected-value",
+      "name": "数学期望",
+      "scope": "对随机变量的取值按概率分布加权。有限期望需要相应的绝对可积性。",
+      "aliases": ["期望", "随机变量的期望", "expected value"],
+      "cards": [
+        { "cardId": "db-book-probability-statistics-5:expectation", "role": "definition", "rationale": "用离散加权和及连续密度积分定义期望，说明有限期望的存在条件。" },
+        { "cardId": "db-book-probability-statistics-5:expectation-linear", "role": "treatment", "rationale": "陈述有限期望的线性性质及独立随机变量乘积的期望公式。" },
+        { "cardId": "db-book-probability-statistics-5:joint-function-expectation", "role": "application", "rationale": "对随机向量的联合分布加权，直接计算二元函数的期望。" }
+      ]
+    },
+    {
+      "id": "discrete-probability-mass",
+      "name": "概率质量函数",
+      "scope": "在离散随机变量的每个取值上给出该点的概率，所有质量相加为一。",
+      "aliases": ["分布律", "离散型随机变量的分布律", "PMF"],
+      "cards": [
+        { "cardId": "db-book-probability-statistics-5:discrete-pmf", "role": "definition", "rationale": "分布律列出每个可能值和对应点概率。" },
+        { "cardId": "db-book-probability-statistics-5:poisson-pmf", "role": "treatment", "rationale": "给出泊松分布在非负整数上的一族质量函数及其归一化。" }
+      ]
+    },
+    {
+      "id": "cumulative-distribution-function",
+      "name": "一元累积分布函数",
+      "scope": "实值随机变量不超过阈值的概率。分布函数适用于离散、连续及其他实值分布。",
+      "aliases": ["分布函数", "累积分布函数", "CDF"],
+      "cards": [
+        { "cardId": "db-book-probability-statistics-5:distribution-fn", "role": "definition", "rationale": "用不超过阈值的概率定义函数，并给出不同端点取法的区间概率。" },
+        { "cardId": "db-book-probability-statistics-5:cdf-characterization", "role": "treatment", "rationale": "补充教材给出分布函数的充要条件和使用左极限的方式。" }
+      ]
+    },
+    {
+      "id": "joint-cumulative-distribution-function",
+      "name": "二维联合分布函数",
+      "scope": "两个随机变量同时不超过各自阈值的概率。矩形事件须对四个顶点的分布函数值作交替加减。",
+      "aliases": ["分布函数", "二维分布函数", "联合分布函数", "joint CDF"],
+      "cards": [
+        { "cardId": "db-book-probability-statistics-5:joint-cdf", "role": "definition", "rationale": "以两个坐标同时不超过给定阈值定义二维分布函数，并给出矩形概率的计算。" },
+        { "cardId": "db-book-probability-statistics-5:joint-cdf-rectangle-validity", "role": "treatment", "rationale": "用矩形增量必须非负检验联合分布函数，并说明恢复密度的条件。" }
+      ]
+    },
+    {
+      "id": "maximum-likelihood-estimation",
+      "name": "最大似然估计",
+      "scope": "固定观测数据，在参数空间中最大化似然函数的估计方法，边界是否可取取决于参数空间。",
+      "aliases": ["最大似然", "极大似然估计", "MLE"],
+      "cards": [
+        { "cardId": "db-book-probability-statistics-5:maximum-likelihood", "role": "treatment", "rationale": "给出目标及在独立样本下的乘积形式，说明对数化条件。" },
+        { "cardId": "db-book-probability-statistics-5:binomial-mle-ex", "role": "example", "rationale": "用伯努利样本求估计并核对全成功和全失败时的参数端点。" }
+      ]
+    }
+  ],
+  "relations": [
+    { "from": "jacobian-determinant", "to": "jacobian-matrix", "relation": "derived_from", "rationale": "输入和输出维数相同才得到方阵，此时取导数矩阵的行列式。" },
+    { "from": "jacobian-determinant", "to": "determinant", "relation": "special_case_of", "rationale": "计算的是同维映射导数方阵的行列式，可沿用对应阶数的计算规则。" },
+    { "from": "jacobian-measure-factor", "to": "jacobian-determinant", "relation": "derived_from", "rationale": "面积、体积及密度换元使用相应方向的行列式绝对值；符号本身描述取向。" },
+    { "from": "hessian-extremum-test", "to": "hessian-matrix", "relation": "uses", "rationale": "二阶判别以驻点的海森矩阵构造二次型。" },
+    { "from": "hessian-extremum-test", "to": "positive-definite-quadratic-form", "relation": "uses", "rationale": "在二阶连续可微的驻点，二阶项正定可推出严格局部极小。" },
+    { "from": "cauchy-series-criterion", "to": "cauchy-sequence-criterion", "relation": "derived_from", "rationale": "对级数的部分和数列使用柯西判据，两项之差就是一个有限尾段和。" },
+    { "from": "cauchy-uniform-series-criterion", "to": "cauchy-series-criterion", "relation": "contrasts_with", "rationale": "数项级数只须统一控制尾段长度，函数项级数的一致收敛还须对定义域内所有自变量统一控制。" },
+    { "from": "joint-cumulative-distribution-function", "to": "cumulative-distribution-function", "relation": "generalizes", "rationale": "把单个变量不超过一个阈值推广为两个变量同时不超过各自阈值。" },
+    { "from": "discrete-probability-mass", "to": "cumulative-distribution-function", "relation": "contrasts_with", "rationale": "质量函数给出单点概率，分布函数给出累计概率。对离散变量，分布函数在某点的跳跃高度等于该点的概率质量。" }
+  ]
+}

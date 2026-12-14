@@ -6,7 +6,7 @@ const SAFE_BUILT_INS = new Set(["x", "pi", "e", "sin", "cos", "tan", "exp", "log
 
 export function compileSafeExpression(expression: string, allowedVariables: string[] = []) {
   const allowed = new Set([...SAFE_BUILT_INS, ...allowedVariables]);
-  const identifiers = expression.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) ?? [];
+  const identifiers = expression.replace(/\b(?:\d+\.?\d*|\.\d+)[eE][+-]?\d+\b/g, "0").match(/[a-zA-Z_][a-zA-Z0-9_]*/g) ?? [];
   if (!SAFE_EXPRESSION.test(expression) || expression.length > 200 || identifiers.some((name) => !allowed.has(name))) {
     throw new Error("表达式包含不支持的内容");
   }
@@ -43,17 +43,4 @@ export function defaultParameterValues(spec?: VisualizationSpec) {
   return Object.fromEntries((spec?.parameters ?? []).map((item) => [item.key, item.defaultValue]));
 }
 
-export function reportSummary(mistakes: Array<{ topics: string[]; mastery: string; createdAt: string; lastPracticedAt: string | null }>) {
-  const topicCounts = new Map<string, number>();
-  const dayCounts = new Map<string, number>();
-  for (const item of mistakes) {
-    if (item.mastery !== "mastered") {
-      for (const topic of item.topics) topicCounts.set(topic, (topicCounts.get(topic) ?? 0) + 1);
-    }
-    const date = (item.lastPracticedAt ?? item.createdAt).slice(0, 10);
-    dayCounts.set(date, (dayCounts.get(date) ?? 0) + 1);
-  }
-  const weakTopics = [...topicCounts.entries()].sort((a, b) => b[1] - a[1]).map(([topic, count]) => ({ topic, count })).slice(0, 6);
-  const mastered = mistakes.filter((item) => item.mastery === "mastered").length;
-  return { total: mistakes.length, mastered, masteredRate: mistakes.length ? Math.round((mastered / mistakes.length) * 100) : 0, weakTopics, dayCounts };
-}
+export { reportSummary } from "./study-report";

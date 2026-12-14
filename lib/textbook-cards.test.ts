@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { approveTextbookCard, suggestTextbookCards } from "./textbook-cards";
-import { emptyPersonalSnapshot, mergePersonalEvidence, readPersonalLibrary, savePersonalBook, searchPersonalExcerpts, setPersonalAiConsent, withdrawPersonalCard } from "./personal-library";
+import { emptyPersonalSnapshot, mergePersonalEvidence, readPersonalLibrary, savePersonalBook, searchPersonalExcerpts, setPersonalAiConsent } from "./personal-library";
 import { personalExcerptsSchema, ragSnapshotSchema } from "./rag/schema";
 import { citationError } from "./rag/citations";
 import { personalBookFixture } from "@/testdata/personal-library";
@@ -31,7 +31,7 @@ describe("structured personal textbook evidence", () => {
     expect(() => approveTextbookCard({ ...knowledge, text: "数学文本".repeat(400), conditions: "维数匹配" })).toThrow();
     expect(approve(0).metadata.conditions).toEqual(["左矩阵列数等于右矩阵行数"]);
   });
-  it("persists only approved card evidence, keeps source and conditions, and never falls back after withdrawal", () => {
+  it("persists approved card evidence and never falls back to raw pages when no cards remain", () => {
     const book = savePersonalBook({ ...personalBookFixture, pages, cards: [approve(0)] });
     const restored = readPersonalLibrary().books;
     expect(restored).toEqual([book]);
@@ -40,9 +40,7 @@ describe("structured personal textbook evidence", () => {
     const snapshot = ragSnapshotSchema.parse(mergePersonalEvidence(emptyPersonalSnapshot([book.id]), "矩阵乘法", found, [book.id]));
     expect(snapshot.cards[0]).toMatchObject({ reviewStatus: "user_confirmed", kind: "excerpt", formulas: ["A_{m\\times n}B_{n\\times p}"],
       conditions: [{ text: "左矩阵列数等于右矩阵行数" }], source: { fileName: book.fileName, pageNumber: 3, section: "第二章 矩阵", category: "knowledge", cardVersion: 1 } });
-    withdrawPersonalCard(book.id, book.cards![0].id);
-    expect(readPersonalLibrary().books[0].pages).toEqual(pages);
-    expect(searchPersonalExcerpts("矩阵乘法", readPersonalLibrary().books, book.id)).toEqual([]);
+    expect(searchPersonalExcerpts("矩阵乘法", [{ ...book, cards: [] }], book.id)).toEqual([]);
   });
   it("honors AI opt-in and excludes exercises from AI while keeping them locally searchable", () => {
     const book = savePersonalBook({ ...personalBookFixture, pages, cards: [approve(0), approve(1), approve(2)] });

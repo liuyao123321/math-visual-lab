@@ -1,11 +1,15 @@
 import { practicePdfId } from "@/lib/practice-archive";
+import { publicPracticePdfUrl } from "@/lib/public-practice-archives";
 import { readPracticePdf } from "@practice-archive-store";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return new Response(null, { status: 404 });
   const id = url.searchParams.get("id") ?? "";
   if (!practicePdfId.test(id)) return new Response(null, { status: 400 });
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
+    const published = publicPracticePdfUrl(id);
+    return published ? Response.redirect(new URL(published, url)) : new Response(null, { status: 404 });
+  }
   try {
     const file = await readPracticePdf(id);
     if (!file) return new Response(null, { status: 404 });

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { mistakeSubject } from "@/lib/mistake-view";
 import type { MistakeRecord } from "@/lib/math-schema";
@@ -5,7 +6,7 @@ import type { MistakeRecord } from "@/lib/math-schema";
 const subjects = [
   { id: "calculus", title: "高等数学", tone: "forest", image: "calculus" },
   { id: "algebra", title: "线性代数", tone: "navy", image: "algebra" },
-  { id: "probability", title: "概率论", tone: "plum", image: "probability" },
+  { id: "probability", title: "概率统计", tone: "plum", image: "probability" },
   { id: "other", title: "其他科目", tone: "paper", image: null },
 ] as const;
 
@@ -41,8 +42,9 @@ export function MistakeSubjects({ groups, onOpen }: {
           <span className="mistake-subject-heading">
             <span>{title}</span><ArrowUpRight size={19} aria-hidden="true" />
           </span>
-          {image && <img src={`/mistakes/${image}.png`} alt="" width={726} height={291} decoding="async" />}
+          {image && <Image unoptimized src={`/mistakes/${image}.png`} alt="" width={726} height={291} decoding="async" />}
           <span className="mistake-subject-count">{items.length} 道错题</span>
+          <span className="text-xs">{items.filter(item => item.mastery !== "mastered").length} 道待巩固</span>
         </button>
       ))}
     </section>

@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const training = practiceTrainingRequestSchema.safeParse(body);
   if (training.success) {
     const selection = training.data;
-    const questions = selection.mode === "topics" ? matchSelectedTopics(selection.topics) : matchPracticeHistory(selection.history);
+    const questions = selection.mode === "topics" ? matchSelectedTopics(selection.topics, selection.limit) : matchPracticeHistory(selection.history, selection.limit);
     return Response.json({ questions });
   }
   const basis = practiceBasisSchema.safeParse(body);

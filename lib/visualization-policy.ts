@@ -21,6 +21,7 @@ export function appropriateVisualization(solution: Pick<SolveResult, "normalized
     layers: spec.layers.map((layer) => ({
       ...layer,
       ...(layer.expression !== undefined ? { expression: freeze(layer.expression) } : {}),
+      ...(layer.lowerExpression ? { lowerExpression: freeze(layer.lowerExpression) } : {}),
       ...(layer.xExpressions ? { xExpressions: layer.xExpressions.map(freeze) } : {}),
       ...(layer.yExpressions ? { yExpressions: layer.yExpressions.map(freeze) } : {}),
       ...(layer.domainExpressions ? { domainExpressions: layer.domainExpressions.map(freeze) as [string, string] } : {}),

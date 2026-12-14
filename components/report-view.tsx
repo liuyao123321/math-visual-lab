@@ -1,64 +1,133 @@
 "use client";
 
-import { BarChart3, BookOpenCheck, CheckCircle2, Target } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
-import { Button } from "@/components/ui/button";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
-import { Progress } from "@/components/ui/progress";
-import { reportSummary } from "@/lib/math";
+import { ArrowRight, ArrowUpRight, Check, History } from "lucide-react";
+import { MathText } from "@/components/math-formula";
+import { localDay } from "@/lib/learning";
+import { useLearningStore } from "@/lib/learning-store";
+import { practiceScore } from "@/lib/practice-review";
+import type { PracticeTopic } from "@/lib/practice-training";
+import { mistakeSolveHref } from "@/lib/solve-links";
 import { useMathLabStore } from "@/lib/store";
-import { StudyRecapEntry } from "@/components/study-recap-view";
+import { reviewPlan, studyWeek } from "@/lib/study-report";
+import "./report-view.css";
 
-const topicConfig = { count: { label: "待复习错题", color: "var(--chart-1)" } } satisfies ChartConfig;
-const masteryConfig = {
-  value: { label: "题目数" },
-  mastered: { label: "已掌握", color: "var(--chart-4)" },
-  pending: { label: "复习中", color: "var(--chart-2)" },
-} satisfies ChartConfig;
+type Plan = ReturnType<typeof reviewPlan>;
 
-export function ReportView() {
-  const mistakes = useMathLabStore((state) => state.mistakes);
-  const summary = reportSummary(mistakes);
-  const masteryData = [
-    { name: "已掌握", value: summary.mastered, fill: "var(--chart-4)" },
-    { name: "待巩固", value: summary.total - summary.mastered, fill: "var(--chart-2)" },
-  ];
-  const recentDays = Array.from({ length: 7 }, (_, offset) => {
-    const date = new Date();
-    date.setDate(date.getDate() - (6 - offset));
-    const key = date.toISOString().slice(0, 10);
-    return { day: (date.getMonth() + 1) + "/" + date.getDate(), count: summary.dayCounts.get(key) ?? 0 };
-  });
+function Week({ week, days, previous }: ReturnType<typeof studyWeek>) {
+  const change = days - previous;
+  return <section className="report-week" aria-label="近期变化">
+    <h2>近 7 天的学习记录</h2>
+    <p><strong>{days}</strong> 天
+      <span>{change === 0 ? "与前 7 天持平" : `比前 7 天${change > 0 ? "多" : "少"} ${Math.abs(change)} 天`}</span>
+    </p>
+    <ol>{week.map(({ date, active }, i) => <li key={date}>
+      <time dateTime={date} title={date}>{i === 6 ? "今天" : Number(date.slice(5, 7)) + "/" + Number(date.slice(8))}</time>
+      <span data-active={active}>{active && <Check size={15} aria-hidden="true" />}<span className="sr-only">{active ? "有记录" : "无记录"}</span></span>
+    </li>)}</ol>
+    <p className="report-note">收藏或重练错题、交卷、打卡，每天只计一次。</p>
+  </section>;
+}
 
-  if (!mistakes.length) return (
-    <main className="mx-auto max-w-6xl px-4 py-10 lg:px-8">
-      <div><p className="text-sm font-medium text-primary dark:text-primary">学习报告</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">让每次出错都有下一步</h1></div>
-      <StudyRecapEntry />
-      <section className="mt-8 grid min-h-[430px] place-items-center rounded-2xl border border-dashed border-border bg-card/50 text-center"><div className="max-w-md p-8"><BarChart3 className="mx-auto size-12 text-muted-foreground/45" /><h2 className="mt-5 text-xl font-semibold">完成第一条错题记录后，这里会生成报告</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">报告会分析掌握率、薄弱知识点和最近七天的复习节奏。</p><Button asChild className="mt-6"><a href="/solve?example=example-quadratic">从示例题开始</a></Button></div></section>
-    </main>
-  );
+function ReadingMark() {
+  return <svg className="report-book" aria-hidden="true" viewBox="0 0 280 172" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M20 48 Q82 27 140 57 Q198 27 260 48 L269 145 Q204 133 140 158 Q76 133 11 145Z" fill="currentColor" opacity=".12" />
+    <path d="M20 42 Q82 21 140 51 Q198 21 260 42 L269 140 Q204 128 140 153 Q76 128 11 140Z" strokeWidth="1.7" />
+    <path d="M32 30 Q90 18 140 49 Q190 18 248 30 L256 129 Q187 121 140 149 Q93 121 24 129Z" fill="var(--background)" strokeWidth="2"/>
+    <path d="M140 49V149 M36 37Q95 26 134 53 M146 53Q185 26 244 37" />
+    {[0, 1, 2, 3, 4].map(i => <path key={i} transform={`translate(0 ${i * 14})`} opacity=".45" d="M50 55 Q88 51 119 68 M161 68 Q192 51 230 55"/>)}
+    <path d="M196 26L196 84L207 73L218 81L218 25Q206 24 196 26Z" fill="currentColor"/>
+  </svg>;
+}
 
-  return (
-    <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
-      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end"><div><p className="text-sm font-medium text-primary dark:text-primary">学习报告</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">让数据告诉你下一步复习什么</h1></div><Button asChild variant="outline"><a href="/mistakes">管理错题</a></Button></div>
-      <StudyRecapEntry />
+function NextQuestion({ plan }: { plan: Plan }) {
+  const topic = plan.topics[0];
+  const item = plan.next;
+  if (!item) return <section className="report-lead">
+    <h2>{plan.total ? "错题已全部掌握" : "还没有待巩固错题"}</h2>
+    <p className="report-copy">{plan.total ? "可以用一组专项练习检验掌握情况。" : "在智能答疑中收藏题目，或完成一次专项模拟，这里会整理薄弱知识点、掌握率与近期学习节奏。"}</p>
+    <div className="report-actions">
+      {!plan.total && <a className="report-primary" href="/solve">开始答疑 <ArrowRight size={17} aria-hidden="true" /></a>}
+      <a className={plan.total ? "report-primary" : ""} href="/practice">专项模拟 <ArrowRight size={17} aria-hidden="true" /></a>
+    </div>
+  </section>;
+  return <section className="report-lead">
+    <p className="report-focus">优先复习{topic && <span>{topic.count} 道待巩固</span>}</p>
+    <h2>{topic?.topic ?? item.subject}</h2>
+    <div className="report-question"><a title="查看原题和解析" aria-label={`查看原题和解析：${item.question}`} href={mistakeSolveHref(item.id, true)}>
+      <MathText value={item.question} /> <ArrowUpRight className="inline" size={15} aria-hidden="true" />
+    </a></div>
+    <div className="report-actions">
+      <a className="report-primary" href={mistakeSolveHref(item.id)}>重练这道题 <ArrowRight size={17} aria-hidden="true" /></a>
+      {topic?.practice && <a href={topic.practice}>同类练习 <ArrowUpRight size={16} aria-hidden="true" /></a>}
+    </div>
+  </section>;
+}
 
-      <div className="laboratory-panel mt-6 flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"><p className="text-sm">按最近答疑的题型和知识点匹配专项练习。</p><Button asChild variant="outline"><a href="/practice">进入专项模拟</a></Button></div>
-      <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="laboratory-panel p-5"><BookOpenCheck className="size-5 text-primary" /><p className="mt-5 text-3xl font-semibold">{summary.total}</p><p className="mt-1 text-sm text-muted-foreground">错题总数</p></article>
-        <article className="laboratory-panel p-5"><CheckCircle2 className="size-5 text-emerald-500" /><p className="mt-5 text-3xl font-semibold">{summary.mastered}</p><p className="mt-1 text-sm text-muted-foreground">已经掌握</p></article>
-        <article className="laboratory-panel p-5"><Target className="size-5 text-amber-500" /><p className="mt-5 text-3xl font-semibold">{summary.masteredRate}%</p><p className="mt-1 text-sm text-muted-foreground">总体掌握率</p></article>
-        <article className="laboratory-panel p-5"><BarChart3 className="size-5 text-primary" /><p className="mt-5 text-3xl font-semibold">{mistakes.reduce((sum, item) => sum + item.attempts, 0)}</p><p className="mt-1 text-sm text-muted-foreground">累计复习次数</p></article>
-      </section>
+function Topics({ plan }: { plan: Plan }) {
+  return <section className="report-topics">
+    <h2>薄弱知识点</h2>
+    <p className="report-note">按未掌握的错题数排列，同一道题可涉及多个知识点。</p>
+    <ol>{plan.topics.map(({ topic, count, question, practice }) => <li key={topic}>
+      <div><span>{topic}</span><span className="report-bar" aria-hidden="true"><i style={{ width: count / plan.topics[0].count * 100 + "%" }} /></span></div>
+      <span>{count} 道</span>
+      {practice ? <a href={practice} aria-label={`专项练习：${topic}`}>专项练习 <ArrowUpRight aria-hidden="true" size={15} /></a>
+        : question && <a href={mistakeSolveHref(question.id)} aria-label={`重练原题：${topic}`}>重练原题 <ArrowRight aria-hidden="true" size={15} /></a>}
+    </li>)}</ol>
+  </section>;
+}
 
-      <section className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <article className="laboratory-panel p-5"><div className="mb-5"><h2 className="font-semibold">薄弱知识点</h2><p className="mt-1 text-sm text-muted-foreground">按尚未掌握的错题数量排序</p></div><ChartContainer config={topicConfig} className="h-[300px] w-full"><BarChart accessibilityLayer data={summary.weakTopics} layout="vertical" margin={{ left: 20, right: 20 }}><CartesianGrid horizontal={false} /><YAxis dataKey="topic" type="category" tickLine={false} axisLine={false} width={72} /><XAxis type="number" allowDecimals={false} hide /><ChartTooltip cursor={false} content={<ChartTooltipContent />} /><Bar dataKey="count" fill="var(--color-count)" radius={6} /></BarChart></ChartContainer></article>
-        <article className="laboratory-panel p-5"><div className="mb-5"><h2 className="font-semibold">掌握情况</h2><p className="mt-1 text-sm text-muted-foreground">把复习中的题逐步变成已掌握</p></div><ChartContainer config={masteryConfig} className="mx-auto h-[250px] max-w-sm"><PieChart><ChartTooltip content={<ChartTooltipContent nameKey="name" />} /><Pie data={masteryData} dataKey="value" nameKey="name" innerRadius={58} outerRadius={92} paddingAngle={3}>{masteryData.map((item) => <Cell key={item.name} fill={item.fill} />)}</Pie></PieChart></ChartContainer><div className="mt-2"><div className="mb-2 flex justify-between text-sm"><span>掌握进度</span><span>{summary.masteredRate}%</span></div><Progress value={summary.masteredRate} /></div></article>
-      </section>
+function Mastery({ plan }: { plan: Plan }) {
+  return <section className="report-mastery">
+    <h2>掌握情况</h2>
+    <div className="report-rate"><span>错题掌握率</span><strong>{plan.masteredRate}%</strong></div>
+    <div className="report-bar" aria-hidden="true"><i style={{ width: plan.masteredRate + "%" }} /></div>
+    <dl>
+      <div><dt>错题总数</dt><dd>{plan.total} 道</dd></div>
+      <div><dt>已掌握</dt><dd>{plan.mastered} 道</dd></div>
+      <div><dt>待巩固</dt><dd>{plan.total - plan.mastered} 道</dd></div>
+      <div><dt>累计复习</dt><dd>{plan.attempts} 次</dd></div>
+    </dl>
+  </section>;
+}
 
-      <section className="mt-4">
-        <article className="laboratory-panel p-5"><div className="mb-5"><h2 className="font-semibold">近 7 天学习节奏</h2><p className="mt-1 text-sm text-muted-foreground">新增或再次练习都会计入当天</p></div><ChartContainer config={topicConfig} className="h-[230px] w-full"><BarChart accessibilityLayer data={recentDays}><CartesianGrid vertical={false} /><XAxis dataKey="day" tickLine={false} axisLine={false} /><YAxis allowDecimals={false} tickLine={false} axisLine={false} width={24} /><ChartTooltip content={<ChartTooltipContent />} /><Bar dataKey="count" fill="var(--chart-1)" radius={[6, 6, 0, 0]} /></BarChart></ChartContainer></article>
-      </section>
-    </main>
-  );
+export function ReportView({ topicCatalog }: { topicCatalog: PracticeTopic[] }) {
+  const mistakes = useMathLabStore(state => state.mistakes);
+  const hydrated = useMathLabStore(state => state.hydrated);
+  const learningReady = useLearningStore(state => state.hydrated);
+  const { sessions, activityDays } = useLearningStore(state => state.data);
+  if (!hydrated || !learningReady) return <main className="study-report" role="status">正在读取学习记录…</main>;
+
+  const plan = reviewPlan(mistakes, topicCatalog);
+  const week = studyWeek({ mistakes, sessions, activityDays }, localDay());
+  const scores = sessions.flatMap(session => {
+    const score = session.submittedAt && practiceScore(session);
+    return score ? [{ session, score }] : [];
+  }).sort((a,b) => Date.parse(b.session.submittedAt!) - Date.parse(a.session.submittedAt!)).slice(0, 3);
+  const empty = !scores.length && !plan.total && !week.days && !week.previous;
+  return <main className="study-report">
+    <header className="report-heading">
+      <h1>学习报告</h1>
+      <div>
+        {plan.total > 0 && <a href="/mistakes">管理错题</a>}
+        <a href="/report?recap=mine"><History size={16} aria-hidden="true" />学习回顾</a>
+      </div>
+    </header>
+    <div className="report-spread" data-empty={empty}>
+      <NextQuestion plan={plan} />
+      {empty ? <ReadingMark /> : <Week {...week} />}
+    </div>
+    {plan.total > 0 && <div className="report-details">
+      {plan.topics.length > 0 && <Topics plan={plan} />}
+      <Mastery plan={plan} />
+    </div>}
+    {!!scores.length && <section className="mt-8 border-t pt-6" aria-label="最近测验">
+      <h2 className="mb-3 text-xl">最近测验</h2>
+      {scores.map(({session, score}) => <a key={session.id} href={"/practice?session=" + encodeURIComponent(session.id)}
+        className="flex flex-wrap items-center justify-between gap-2 border-b py-4 text-sm hover:underline">
+        <span>{session.paper.title} · {new Date(session.submittedAt!).toLocaleDateString("zh-CN")}</span>
+        <span className="tabular-nums">答对 {score.correct}/{score.total} 题 · 正确率 {score.percent}% ↗</span>
+      </a>)}
+    </section>}
+    {plan.next && <footer><a href="/practice">进入专项模拟 <ArrowRight size={16} aria-hidden="true" /></a></footer>}
+  </main>;
 }

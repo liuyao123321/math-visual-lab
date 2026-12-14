@@ -65,6 +65,17 @@ export function StepTutoringPanel({ step, question, mode, learningContext, value
     <div className="mt-3 flex flex-wrap gap-2" aria-label="选择讲解角度">{choices.map((choice) => <Button key={choice.value} size="sm" variant="outline" disabled={busy} onClick={() => void explain(choice.value)}>{choice.label}</Button>)}</div>
     <Button className="mt-3 w-full" variant="secondary" disabled={busy} onClick={() => void explain()}>{busy ? <Loader2 className="animate-spin" /> : <BrainCircuit />}根据反馈生成专属讲解</Button>
     {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-    {value.detail && <div className="mt-4 space-y-3" aria-live="polite"><h3 className="font-medium"><MathText value={value.detail.title} /></h3><p className="text-sm leading-7"><MathText value={value.detail.explanation} /></p>{value.detail.formulas.map((formula) => <MathFormula key={formula} value={formula} />)}{value.detail.analogy && <p className="text-sm leading-6">类比：<MathText value={value.detail.analogy} /></p>}{value.detail.checkQuestion && <p className="text-sm">检查理解：<MathText value={value.detail.checkQuestion} /></p>}</div>}
+    {value.detail && <div className="mt-4 space-y-3" aria-live="polite">
+      <h3 className="font-medium"><MathText value={value.detail.title} /></h3>
+      <p className="text-sm leading-7"><MathText value={value.detail.explanation} /></p>
+      {value.detail.formulas.map((formula) => <MathFormula key={formula} value={formula} />)}
+      {(value.detail.finalAnswerLatex?.trim() || value.detail.finalAnswerText?.trim()) && <div className="space-y-2 border-t pt-3">
+        <p className="text-sm font-medium">追问答案</p>
+        {value.detail.finalAnswerLatex && <MathFormula value={value.detail.finalAnswerLatex} />}
+        {value.detail.finalAnswerText && <p className="text-sm leading-7"><MathText value={value.detail.finalAnswerText} /></p>}
+      </div>}
+      {value.detail.analogy && <p className="text-sm leading-6">类比：<MathText value={value.detail.analogy} /></p>}
+      {value.detail.checkQuestion && <p className="text-sm">检查理解：<MathText value={value.detail.checkQuestion} /></p>}
+    </div>}
   </div>;
 }

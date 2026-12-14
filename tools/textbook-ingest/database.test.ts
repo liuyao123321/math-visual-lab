@@ -53,7 +53,7 @@ describe("PDF to backend textbook database", () => {
       expect(published.stdout).toContain('"publishedCount": 1');
     }
     const id = "db-book-test-rolle";
-    expect(await listServerBooks()).toEqual([{ id, title: "数据库验收教材", subject: "高等数学", count: 1, pageCount: 1 }]);
+    expect(await listServerBooks()).toEqual([{ id, title: "数据库验收教材", subject: "高等数学", count: 1, pageCount: 1, hasCover: false }]);
     expect(await readServerCards([id])).toMatchObject([{ id: id + ":rolle", reviewStatus: "source_checked",
       conditions: item.card.conditions, source: { pageNumber: 1, section: "4.4 Rolle's theorem", category: "knowledge" } }]);
     expect(await readServerCards(["db-book-not-found"])).toEqual([]);

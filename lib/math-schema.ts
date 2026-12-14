@@ -106,10 +106,15 @@ const spatialRange = z.tuple([z.number().finite(), z.number().finite()]).refine(
 export const graphLayerSchema = z.object({
   id: z.string().min(1).max(40),
   label: z.string().min(1).max(60),
-  type: z.enum(["function", "line", "points", "area", "surface", "solid"]),
+  type: z.enum(["function", "line", "points", "area", "surface", "solid", "points3d", "line3d", "vector3d", "curve3d", "plane", "parametric-surface"]),
   expression: z.string().max(200).optional(),
   x: z.array(z.number()).max(30).optional(),
   y: z.array(z.number()).max(30).optional(),
+  z: z.array(z.number().finite()).max(30).optional(),
+  vDomain: spatialRange.optional(),
+  coordinates: z.tuple([z.string().min(1).max(200), z.string().min(1).max(200), z.string().min(1).max(200)]).optional(),
+  plane: z.tuple([z.number().finite(), z.number().finite(), z.number().finite(), z.number().finite()]).optional(),
+  lowerExpression: z.string().min(1).max(200).optional(),
   xExpressions: z.array(z.string().min(1).max(200)).max(30).optional(),
   yExpressions: z.array(z.string().min(1).max(200)).max(30).optional(),
   domain: z.tuple([z.number(), z.number()]).optional(),
@@ -140,9 +145,16 @@ export const visualizationSpecSchema = z.object({
     if (spec.layers.length > 6) issue(["layers"], "三维图最多6层");
   }
   spec.layers.forEach((layer, index) => {
-    const is3d = layer.type === "surface" || layer.type === "solid";
-    if (spatial !== is3d || (layer.type === "surface" && !layer.expression?.trim()) || (layer.type === "solid" && !layer.zBounds)) {
-      issue(["layers", index], "图层与坐标维度不匹配，或缺少曲面表达式/立体边界");
+    const is3d = ["surface", "solid", "points3d", "line3d", "vector3d", "curve3d", "plane"].includes(layer.type);
+    const count = layer.x?.length ?? 0;
+    const explicit = ["points3d", "line3d", "vector3d"].includes(layer.type);
+    const matching = count === layer.y?.length && count === layer.z?.length;
+    if (spatial !== is3d || (layer.type === "surface" && !layer.expression?.trim()) || (layer.type === "solid" && !layer.zBounds) ||
+        (explicit && (!matching || count < (layer.type === "points3d" ? 1 : 2) || layer.type === "vector3d" && count !== 2)) ||
+        (layer.type === "curve3d" && (!layer.coordinates || !layer.domain)) ||
+        (layer.type === "parametric-surface" && (!layer.coordinates || !layer.domain || !layer.vDomain)) ||
+        (layer.type === "plane" && !layer.plane?.slice(0, 3).some((value) => value !== 0))) {
+      issue(["layers", index], "图层与坐标维度不匹配，或缺少几何数据");
     }
     if (is3d && layer.domain && !spatialRange.safeParse(layer.domain).success) issue(["layers", index, "domain"], "三维采样区间必须有限且递增");
   });
@@ -161,6 +173,7 @@ export const solutionStepSchema = z.object({
   formulas: z.array(z.string().max(400)).max(5).default([]),
   basis: z.string().max(240).default(""),
   commonMistake: z.string().max(300).optional(),
+  visualFocus: z.string().trim().min(1).max(240).optional(),
   visualLayerIds: z.array(z.string().max(40)).max(10).default([]),
 });
 export type SolutionStep = z.infer<typeof solutionStepSchema>;
@@ -187,8 +200,11 @@ const solveResultBaseSchema = z.object({
 });
 
 export const solveResultSchema = solveResultBaseSchema.superRefine((value, context) => {
-  if (value.status === "solved" && (value.steps.length === 0 || !(value.finalAnswerLatex.trim() || value.finalAnswerText?.trim()))) {
-    context.addIssue({ code: "custom", path: ["steps"], message: "已解答的题目必须有实际讲解步骤及最终答案，不能返回空解析" });
+  if (value.status === "solved" && value.steps.length === 0) {
+    context.addIssue({ code: "custom", path: ["steps"], message: "已解答的题目必须有实际讲解步骤" });
+  }
+  if (value.status === "solved" && !(value.finalAnswerLatex.trim() || value.finalAnswerText?.trim())) {
+    context.addIssue({ code: "custom", path: ["finalAnswerLatex"], message: "已解答的题目必须在答案字段给出最终结果" });
   }
   if (!value.normalizedQuestion.trim() || value.steps.some((step) => !step.title.trim() || !step.explanation.trim())) {
     context.addIssue({ code: "custom", path: ["steps"], message: "题干与步骤不能只有空白字符" });
@@ -205,6 +221,8 @@ export const explainResultSchema = z.object({
   formulas: z.array(z.string().max(400)).max(6).default([]),
   analogy: z.string().max(500).default(""),
   checkQuestion: z.string().max(500).default(""),
+  finalAnswerLatex: z.string().max(1000).optional(),
+  finalAnswerText: z.string().max(1000).optional(),
 });
 export type ExplainResult = z.infer<typeof explainResultSchema>;
 

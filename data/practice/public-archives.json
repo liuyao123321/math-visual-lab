@@ -1,0 +1,872 @@
+[
+  {
+    "id": "bupt-analysis-2017-spring-final",
+    "title": "北邮 2016—2017 学年第二学期 《数学分析》期末试卷",
+    "subject": "高等数学",
+    "academicYear": "2016-2017",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "8e152a02d9f91242dba0e3c2660ed65bbdf53bb6ff32fb8a7ece422c1b9fb64d",
+        "name": "2016-2017 第二学期 数学分析 期末试卷.pdf",
+        "label": "原题及评分标准",
+        "pageCount": 8
+      }
+    ]
+  },
+  {
+    "id": "bupt-engineering-analysis-2025-spring-midterm-a",
+    "title": "北邮 2024—2025 学年第二学期 《工科数学分析（下）》期中试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "7228b0cb5d802c709155ce0a91a541645d38f4211756db947ec6280799a2d29f",
+        "name": "2024-2025 第二学期 工科数学分析（下） 期中试卷.pdf",
+        "label": "A 卷整理版（含答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-engineering-analysis-2025-spring-final",
+    "title": "北邮 2024—2025 学年第二学期 《工科数学分析（下）》期末试卷",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "4c1e77496e2cb2737f3d985a0b1b7281e281ef187a35213daede725dd5925d8d",
+        "name": "2024-2025 第二学期 工科数学分析（下） 期末试卷.pdf",
+        "label": "原卷及参考答案",
+        "pageCount": 9
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2025-spring-midterm",
+    "title": "北邮 2024—2025 学年第二学期 《数学分析（下）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "bd8eb9d71d368854fce8b829bd1e870a23902d068d72e189b46ab18e7adecba4",
+        "name": "2024-2025 第二学期 数学分析（下） 期中试卷.pdf",
+        "label": "原题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2025-spring-final-b",
+    "title": "北邮 2024—2025 学年第二学期 《数学分析（下）》期末试卷（B 卷）",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "2a78e0adcfc02dc6d3fb7fda07d06f3ee994e9bd1719a54f380893acfc3e0120",
+        "name": "2024-2025 第二学期 数学分析（下） 期末试卷 (1).pdf",
+        "label": "B 卷整理版（含答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2025-spring-final-a",
+    "title": "北邮 2024—2025 学年第二学期 《数学分析（下）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "d8e003e78e6a3d151b71dff93233a149bc9393404b788cb25120c56cce59933c",
+        "name": "2024-2025 第二学期 数学分析（下） 期末试卷.pdf",
+        "label": "A 卷原版及评分标准",
+        "pageCount": 7
+      }
+    ]
+  },
+  {
+    "id": "bupt-engineering-analysis-2026-fall-midterm",
+    "title": "北邮 2025—2026 学年第一学期 《工科数学分析（上）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "0600e66977810c5ff0ba7b5db03ae50254fb5739634a282959c1e2b20db13be7",
+        "name": "2025-2026 第一学期 工科数学分析（上） 期中试卷.pdf",
+        "label": "整理版（含答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2026-fall-midterm",
+    "title": "北邮 2025—2026 学年第一学期 《数学分析（上）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "e4bc5eab062723170690d524cf692b5da05ed0a9def8c37c326045648b4b4375",
+        "name": "2025-2026 第一学期 数学分析（上） 期中试卷.pdf",
+        "label": "整理版（含答案）",
+        "pageCount": 3
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2026-fall-final-a",
+    "title": "北邮 2025—2026 学年第一学期 《数学分析（上）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "db964282a4999a04b5534e7ba4bb3e520241632fc53b43444f279c12ed057c70",
+        "name": "2025-2026 第一学期 数学分析（上） 期末试卷.pdf",
+        "label": "A 卷原版扫描件",
+        "pageCount": 2
+      }
+    ]
+  },
+  {
+    "id": "bupt-engineering-analysis-2026-spring-midterm",
+    "title": "北邮 2025—2026 学年第二学期 《工科数学分析（下）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "ae094fe4d6138f9559f60e126c99259dc875648a812c235f850fec8baf78180c",
+        "name": "2025-2026 第二学期 工科数学分析（下） 期中试卷 (1).pdf",
+        "label": "整理版（含答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-engineering-analysis-2026-spring-final-a",
+    "title": "北邮 2025—2026 学年第二学期 《工科数学分析（下）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "c2ae61659605ca0884d343d888041eb40c1d8ace677159abe825be05c5f2779d",
+        "name": "2025-2026 第二学期 工科数学分析（下） 期末试卷 (1).pdf",
+        "label": "A 卷整理版（含答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2026-spring-midterm",
+    "title": "北邮 2025—2026 学年第二学期 《数学分析（下）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "8fdc2a3c6bd0006ce170df8e4101c2f6b351acba7d2d4f5f4e0031a3762f9cf0",
+        "name": "2025-2026 第二学期 数学分析（下） 期中试卷.pdf",
+        "label": "整理版（含答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2026-spring-final-a",
+    "title": "北邮 2025—2026 学年第二学期 《数学分析（下）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "5cc838a5085772daa4ca68907c0b0b68041b8a19272e15334bf5d9b3f7311467",
+        "name": "2025-2026 第二学期 数学分析（下） 期末试卷 (1).pdf",
+        "label": "A 卷整理版（含答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-yuan-analysis-2026-spring-final-a",
+    "title": "北邮 2025—2026 学年第二学期 《元班 数学分析（下）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "5d5a0fdf3ba4c3b6ccce372d4c3853ed4a0e8cba4367f05f35c46c7849011cc5",
+        "name": "2025-2026 第二学期 数学分析（下） 期末试卷 (3).pdf",
+        "label": "A 卷整理版（含答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-a-2026-spring-final-international",
+    "title": "北邮 2025—2026 学年第二学期《高等数学A（下）》期末试卷（A 卷 · 国际学院）",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "2391dbbd2801313977072598fcaf38380a39591bdae640640acb1f35a99bebdc",
+        "name": "北邮 2025—2026 学年第二学期《高等数学A（下）》期末试卷（A 卷 · 国际学院）.pdf",
+        "label": "原卷扫描件",
+        "pageCount": 22
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-b-2026-spring-midterm",
+    "title": "北邮 2025—2026 学年第二学期《高等数学B（下）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "1995b9df4254efd5f4ae2e5b62e1052d73d0d680d327125c649ed1296844c913",
+        "name": "北邮 2025—2026 学年第二学期《高等数学B（下）》期中试卷.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-b-2025-autumn-midterm",
+    "title": "北邮 2025—2026 学年第一学期《高等数学B（上）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "f7d20336c5a99e98ed1893994138fc4a4ec1cea56468c016802c6cd07bd6d8e4",
+        "name": "北邮 2025—2026 学年第一学期《高等数学B（上）》期中试卷.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-a-2025-autumn-midterm",
+    "title": "北邮 2025—2026 学年第一学期《高等数学A（上）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2025-2026",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "687b629ba823ca9ff7c9ca282fa6ec05bd2b558db531385e29dbc20a0a3a44a5",
+        "name": "北邮 2025—2026 学年第一学期《高等数学A（上）》期中试卷.pdf",
+        "label": "原卷及参考答案",
+        "pageCount": 7
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-a-2024-autumn-final-a",
+    "title": "北邮 2024—2025 学年第一学期《高等数学A（上）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "f1541a9723f060bcc8ea4011b8c36a6d8dccdf4ceadb8f351a63439d10c57308",
+        "name": "北邮 2024—2025 学年第一学期《高等数学A（上）》期末试卷（A 卷）.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 3
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-b-2024-autumn-final-a",
+    "title": "北邮 2024—2025 学年第一学期《高等数学B（上）》期末试卷（A 卷 · 经济管理学院）",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "819c8c3ab554d5882e6d90ba8d694532ac4704309726ad6d7b915c82579d8a98",
+        "name": "北邮 2024—2025 学年第一学期《高等数学B（上）》期末试卷（A 卷 · 经济管理学院）.pdf",
+        "label": "原卷及参考答案",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-a-2024-spring-final-a",
+    "title": "北邮 2023—2024 学年第二学期《高等数学A（下）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "f63bf68af87cd9a5e24bde428b804fa23fb69f3e617a9103ab8dd51d9756c4e0",
+        "name": "北邮 2023—2024 学年第二学期《高等数学A（下）》期末试卷（A 卷）.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-2024-spring-final-a",
+    "title": "北邮 2023—2024 学年第二学期《高等数学（下）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "f52ca867494cffa7f9145808405d9137a2492e8812578de6af4fd8c766e592de",
+        "name": "北邮 2023—2024 学年第二学期《高等数学（下）》期末试卷（A 卷）.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-2024-spring-midterm-international",
+    "title": "北邮 2023—2024 学年第二学期《高等数学（下）》期中试卷（国际学院）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "dc5b9ac1dcba8ab20f7cb8588a24026cbf82a28177e4d7268951e87b89070b8c",
+        "name": "北邮 2023—2024 学年第二学期《高等数学（下）》期中试卷（国际学院）.pdf",
+        "label": "原题整理版",
+        "pageCount": 3
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-a-2024-spring-midterm-a",
+    "title": "北邮 2023—2024 学年第二学期《高等数学A（下）》期中试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "18dae01cf48ba3476224924c14395b433f6069f62e27f9021b8657694109e4b0",
+        "name": "北邮 2023—2024 学年第二学期《高等数学A（下）》期中试卷（A 卷）.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-advanced-a-2023-autumn-final-a",
+    "title": "北邮 2023—2024 学年第一学期《高等数学A（上）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "9b6308c48185a2c0f1a68447fa2ac532692ccc7ae8fceda77dfe8c07ada9131d",
+        "name": "北邮 2023—2024 学年第一学期《高等数学A（上）》期末试卷（A 卷）.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "bupt-engineering-analysis-2024-autumn-final-a",
+    "title": "北邮 2024—2025 学年第一学期《工科数学分析（上）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "8a6d6ecd35e529fb5e6a53f0d448ef44c6c2e88c234d500c2083ec81d7dc3438",
+        "name": "北邮 2024—2025 学年第一学期《工科数学分析（上）》期末试卷（A 卷）.pdf",
+        "label": "官方参考答案（含题干）",
+        "pageCount": 7
+      }
+    ]
+  },
+  {
+    "id": "bupt-engineering-analysis-2024-autumn-midterm",
+    "title": "北邮 2024—2025 学年第一学期《工科数学分析（上）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "557a1a1e5602182fb6eb9f20927a27c8ee1deb007162517513ae3e32c677681d",
+        "name": "北邮 2024—2025 学年第一学期《工科数学分析（上）》期中试卷.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 3
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2024-autumn-midterm",
+    "title": "北邮 2024—2025 学年第一学期《数学分析（上）》期中试卷",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "eb886b8d217dea9663cd69a8dcd8fa1e9e66c3e0659ae0665f2508c42466ef05",
+        "name": "北邮 2024—2025 学年第一学期《数学分析（上）》期中试卷.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 3
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2024-autumn-final-a",
+    "title": "北邮 2024—2025 学年第一学期《数学分析（上）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "d06ba986248eb00cb4a95289b74536d7a62ec6eaf1a51eaff75d1195b7c3485d",
+        "name": "北邮 2024—2025 学年第一学期《数学分析（上）》期末试卷（A 卷）.pdf",
+        "label": "原卷及参考答案",
+        "pageCount": 10
+      }
+    ]
+  },
+  {
+    "id": "bupt-yuan-analysis-2024-autumn-final",
+    "title": "北邮 2024—2025 学年第一学期《数学分析（上）》期末试卷（未来学院）",
+    "subject": "高等数学",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "25e60da26771af3e58adc2c865d69354b64aa808a04451f2d21080643af9dada",
+        "name": "北邮 2024—2025 学年第一学期《数学分析（上）》期末试卷（未来学院）.pdf",
+        "label": "原卷及参考答案",
+        "pageCount": 8
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2024-spring-final-a",
+    "title": "北邮 2023—2024 学年第二学期《数学分析（下）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "f8dbe116c10752652d94a5e1093bc659fe213acd279a36cb92d21db40bbdd53f",
+        "name": "北邮 2023—2024 学年第二学期《数学分析（下）》期末试卷（A 卷）.pdf",
+        "label": "原卷及参考答案",
+        "pageCount": 8
+      }
+    ]
+  },
+  {
+    "id": "bupt-yuan-analysis-2024-spring-final",
+    "title": "北邮 2023—2024 学年第二学期《数学分析（下）》期末试卷（元班）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "b40cc51870c5f9262cda55da4fd9f65a10801a775ffa39ef84e21b2387df224d",
+        "name": "北邮 2023—2024 学年第二学期《数学分析（下）》期末试卷（元班）.pdf",
+        "label": "原题及参考答案",
+        "pageCount": 6
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2024-spring-final-b",
+    "title": "北邮 2023—2024 学年第二学期《数学分析（下）》期末试卷（B 卷）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "b387baba0f84b2a58355fb7aa4f85f5d06e93e448597565b5b90c66b9ff7d866",
+        "name": "北邮 2023—2024 学年第二学期《数学分析（下）》期末试卷（B 卷）.pdf",
+        "label": "整理版（含参考答案）",
+        "pageCount": 3
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2024-spring-midterm-yuan",
+    "title": "北邮 2023—2024 学年第二学期《数学分析（下）》期中试卷（未来学院）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "9e5d59e8c054aff345f1ca473e95209bd8f90d09302dc88de51e657dbc7b0271",
+        "name": "北邮 2023—2024 学年第二学期《数学分析（下）》期中试卷（未来学院）.pdf",
+        "label": "原题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "bupt-yuan-analysis-2023-autumn-final-a",
+    "title": "北邮 2023—2024 学年第一学期《数学分析（上）》期末试卷（A 卷 · 元班）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "390e4a72ed42b71ac61d1ec72b9b01aeec37b9dccaaae7bd63049a5b7bee85e2",
+        "name": "北邮 2023—2024 学年第一学期《数学分析（上）》期末试卷（A 卷 · 元班）.pdf",
+        "label": "原卷及评分标准",
+        "pageCount": 11
+      }
+    ]
+  },
+  {
+    "id": "bupt-analysis-2023-autumn-final-a",
+    "title": "北邮 2023—2024 学年第一学期《数学分析（上）》期末试卷（A 卷）",
+    "subject": "高等数学",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "b85de9a60ee0ad4b6cd464a4c49fa08b2de0e74ae954e51ec53d566a7f708706",
+        "name": "北邮 2023—2024 学年第一学期《数学分析（上）》期末试卷（A 卷）.pdf",
+        "label": "官方参考答案（含题干）",
+        "pageCount": 6
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-linear-2023-2024-1-final-a",
+    "title": "北邮 2023—2024 学年第一学期《线性代数》期末试卷（A 卷）",
+    "subject": "线性代数",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "06134619501962ca5cfff1a04fca1976885fb41cec62513eb497128f39870482",
+        "name": "北邮 2023—2024 学年第一学期《线性代数》期末试卷（A 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 9
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-linear-2023-2024-1-final-b",
+    "title": "北邮 2023—2024 学年第一学期《线性代数》期末试卷（B 卷）",
+    "subject": "线性代数",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "edb7bc27392d577b5cd94e976bdece396b357673d7e3f73b9d476b4bf55053b0",
+        "name": "北邮 2023—2024 学年第一学期《线性代数》期末试卷（B 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 8
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-linear-2025-2026-1-final-a",
+    "title": "北邮 2025—2026 学年第一学期《线性代数》期末试卷（A 卷）",
+    "subject": "线性代数",
+    "academicYear": "2025-2026",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "de03db36ba965a0737b43e9a0231edf850986a20eb286250eb42237e2e85d342",
+        "name": "北邮 2025—2026 学年第一学期《线性代数》期末试卷（A 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 3
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-linear-2025-2026-1-final-b",
+    "title": "北邮 2025—2026 学年第一学期《线性代数》期末试卷（B 卷）",
+    "subject": "线性代数",
+    "academicYear": "2025-2026",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "61baa64ad22e1f2f45ecd308f1fd5f7bae697ae368d70a44fe0cb5a260feffb0",
+        "name": "北邮 2025—2026 学年第一学期《线性代数》期末试卷（B 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2024-2025-1-final-future-a",
+    "title": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（未来学院 A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "1e63771fd50f1437e692174024a46e7b5be31957ade1cf66999e65cfda4a4e25",
+        "name": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（未来学院 A 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 3
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2025-2026-1-final-communication",
+    "title": "北邮 2025—2026 学年第一学期《概率论与数理统计》期末试卷（信息与通信工程学院）",
+    "subject": "概率统计",
+    "academicYear": "2025-2026",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "42ffc9f0be7cb82492a9edb2b20b3666946693cedeb19db6e678925af98bf4a4",
+        "name": "北邮 2025—2026 学年第一学期《概率论与数理统计》期末试卷（信息与通信工程学院）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2025-2026-1-midterm-future",
+    "title": "北邮 2025—2026 学年第一学期《概率论与数理统计》期中试卷（未来学院）",
+    "subject": "概率统计",
+    "academicYear": "2025-2026",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "156b167478ae256e4a6ac0c07597ac5a225d7d8a208faa12aa9ea2f7cf327b5a",
+        "name": "北邮 2025—2026 学年第一学期《概率论与数理统计》期中试卷（未来学院）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 1
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2024-2025-1-midterm-future",
+    "title": "北邮 2024—2025 学年第一学期《概率论与数理统计》期中试卷（未来学院）",
+    "subject": "概率统计",
+    "academicYear": "2024-2025",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "426a58621f3a066163e372679b7a831bef586dea9bc803c73a6fda03dcd5fb21",
+        "name": "北邮 2024—2025 学年第一学期《概率论与数理统计》期中试卷（未来学院）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-2-final-a",
+    "title": "北邮 2023—2024 学年第二学期《概率论与数理统计》期末试卷（3 学分 A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "a0d2b786e8ec59c0fd3d0d6d3db136f1c6381789859a4426bf80cc8cc989bb46",
+        "name": "北邮 2023—2024 学年第二学期《概率论与数理统计》期末试卷（3 学分 A 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-2-final-b",
+    "title": "北邮 2023—2024 学年第二学期《概率论与数理统计》期末试卷（3 学分 B 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "d7a6861c87478dcc574b1e76d64cddaf5136b5865cfb9b6d9eece02b21ed9b68",
+        "name": "北邮 2023—2024 学年第二学期《概率论与数理统计》期末试卷（3 学分 B 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2024-2025-1-final-3cr-a",
+    "title": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（3 学分 A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "d8f56a5a2482a4db404da25c4eec7ddaa080688a462813fbec747760c3ab62a8",
+        "name": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（3 学分 A 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2024-2025-1-final-3cr-b",
+    "title": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（3 学分 B 卷）",
+    "subject": "概率统计",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "137255ff899c4bc98fc8af4ce5dc2413d4519570a833f52d6e8250fd75513357",
+        "name": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（3 学分 B 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2022-2023-2-final-3cr-a",
+    "title": "北邮 2022—2023 学年第二学期《概率论与数理统计》期末试卷（3 学分 A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2022-2023",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "b82d1799f4870395f1ab93afbcb07fd1351ee891778ba4077eca21161ae8b263",
+        "name": "北邮 2022—2023 学年第二学期《概率论与数理统计》期末试卷（3 学分 A 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-1-final-3cr-a",
+    "title": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（3 学分 A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "7c93ceeb2c9e4d364869bb990eb221a71b54fa5c26202df848ac7a36fbe454ab",
+        "name": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（3 学分 A 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 10
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-1-final-3cr-b",
+    "title": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（3 学分 B 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "4875f41848049b26b6145cbc26be7019aa1d0196f1fd12f6d7abcb324556f069",
+        "name": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（3 学分 B 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-1-final-4cr-a",
+    "title": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（4 学分 A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "71a5ff6dd1ec48446c79fdb0acdab1c435d1c81abba2a84f8d6cc943d728eb4b",
+        "name": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（4 学分 A 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-1-final-4cr-b",
+    "title": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（4 学分 B 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "8e2a7242080bc91d0a6fadfbcee61839343cbc1fc215884f5300145708f2bf52",
+        "name": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（4 学分 B 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2024-2025-1-final-a",
+    "title": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "0ac52ba1043146b1e1d2de4c94b9d9db6cbaf457ec9647612fe9270e50697442",
+        "name": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（A 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2024-2025-1-final-b",
+    "title": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（B 卷）",
+    "subject": "概率统计",
+    "academicYear": "2024-2025",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "0b547bf9758c81e5282bafa8a6d1221a8e9795824edcfe3bbb8cf9115ac38285",
+        "name": "北邮 2024—2025 学年第一学期《概率论与数理统计》期末试卷（B 卷）.pdf",
+        "label": "排版试题及参考答案",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-1-final-scan-a",
+    "title": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "4004efa0a6d54c9014a44af82e91c9260112881a33432f8b6cbdea7ed6b49def",
+        "name": "北邮 2023—2024 学年第一学期《概率论与数理统计》期末试卷（A 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 4
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-2-final-scan-b",
+    "title": "北邮 2023—2024 学年第二学期《概率论与数理统计》期末试卷（B 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期末",
+    "files": [
+      {
+        "id": "90ba8b4633bf8635e200415c3643e5f60674bf3d86e90bf61fc0d7784887c52d",
+        "name": "北邮 2023—2024 学年第二学期《概率论与数理统计》期末试卷（B 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 5
+      }
+    ]
+  },
+  {
+    "id": "byrdocs-probability-2023-2024-midterm-scan-a",
+    "title": "北邮 2023—2024 学年《概率论与数理统计》期中试卷（A 卷）",
+    "subject": "概率统计",
+    "academicYear": "2023-2024",
+    "examType": "期中",
+    "files": [
+      {
+        "id": "1d2ed235f29fd414f2c564dd2ce0629afc6baeab3b3edda2e34a2914d7f00e9d",
+        "name": "北邮 2023—2024 学年《概率论与数理统计》期中试卷（A 卷）.pdf",
+        "label": "原卷 PDF",
+        "pageCount": 3
+      }
+    ]
+  }
+]

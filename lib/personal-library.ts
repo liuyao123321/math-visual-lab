@@ -45,7 +45,7 @@ function writeLibrary(books: PersonalBook[]) {
 export function savePersonalBook(input: PersonalBook) {
   const state = readPersonalLibrary(); if (state.error) throw new Error(state.error);
   const book = personalBookSchema.parse(input);
-  if (state.books.length >= 5) throw new Error("最多保存5份个人教材章节，请先备份并移除不再需要的资料。");
+  if (state.books.length >= 5) throw new Error("当前浏览器已保存 5 份个人教材，达到保存上限。");
   if (state.books.some((old) => old.id === book.id || (old.fingerprint === book.fingerprint && old.pages.map((page) => page.pageNumber).join(",") === book.pages.map((page) => page.pageNumber).join(",")))) throw new Error("相同PDF的这些页码已经导入，请使用已有教材，不会重复保存或覆盖。");
   writeLibrary([...state.books, book]); return book;
 }
@@ -54,28 +54,10 @@ export function importLocalOcrDraft(raw: unknown) {
   if (!parsed.success || !parsed.data.ocrDraft) throw new Error("文件不是有效的本地教材 OCR 索引。");
   return savePersonalBook(parsed.data);
 }
-export function removePersonalBook(id: string) {
-  localTextbookIdSchema.parse(id);
-  const state = readPersonalLibrary(); if (state.error) throw new Error(state.error);
-  writeLibrary(state.books.filter((book) => book.id !== id));
-}
 export function setPersonalAiConsent(id: string, allowAiUse: boolean) {
   const state = readPersonalLibrary(); if (state.error) throw new Error(state.error);
   if (!state.books.some((book) => book.id === id)) throw new Error("个人教材不存在，请重新选择。");
   writeLibrary(state.books.map((book) => book.id === id ? { ...book, allowAiUse } : book));
-}
-export function withdrawPersonalCard(bookId: string, cardId: string) {
-  const state = readPersonalLibrary(); if (state.error) throw new Error(state.error);
-  const book = state.books.find((item) => item.id === bookId);
-  if (!book?.cards?.some((card) => card.id === cardId)) throw new Error("该卡片不存在或已撤下。");
-  writeLibrary(state.books.map((item) => item.id === bookId ? { ...book, cards: book.cards!.filter((card) => card.id !== cardId) } : item));
-}
-export function removePersonalPage(bookId: string, pageNumber: number) {
-  const state = readPersonalLibrary(); if (state.error) throw new Error(state.error);
-  const book = state.books.find((item) => item.id === bookId);
-  if (!book || book.cards || !book.pages.some((page) => page.pageNumber === pageNumber)) throw new Error("该页不可单独移除。");
-  if (book.pages.length === 1) throw new Error("这是最后一页，请使用「移除这份个人教材」。");
-  writeLibrary(state.books.map((item) => item.id === bookId ? { ...book, pages: book.pages.filter((page) => page.pageNumber !== pageNumber) } : item));
 }
 export function personalChunks(book: PersonalBook): PersonalExcerpt[] {
   if (book.cards) return book.cards.map((card) => ({

@@ -1,0 +1,159 @@
+.spatial-workspace {
+  --spatial-ground: #f3f3ec;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+  background: var(--card);
+}
+
+.dark .spatial-workspace { --spatial-ground: #242a25; }
+
+.spatial-header,
+.spatial-inspector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  padding: .8rem 1rem;
+}
+
+.spatial-heading,
+.spatial-camera,
+.spatial-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem;
+}
+
+.spatial-heading { gap: .55rem; min-width: 0; }
+.spatial-heading svg { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--muted-foreground); }
+.spatial-heading h3 { font-size: .95rem; font-weight: 650; overflow-wrap: anywhere; }
+.spatial-camera { padding: .15rem; border-radius: .65rem; background: var(--muted); }
+.spatial-camera button, .spatial-tools button { min-height: 2.25rem; }
+.spatial-camera button[aria-pressed="true"], .spatial-tools button[aria-pressed="true"], .spatial-section-bar button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.spatial-stage {
+  position: relative;
+  isolation: isolate;
+  height: clamp(24rem, 55vw, 37rem);
+  border-block: 1px solid var(--border);
+  background: var(--spatial-ground);
+}
+
+.spatial-stage--compact { height: clamp(22rem, 45vw, 31rem); }
+.spatial-plot, .spatial-stage-status { position: absolute; inset: 0; }
+.spatial-plot { z-index: 0; }
+.spatial-stage-status {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  padding: 2rem;
+  background: var(--spatial-ground);
+  color: var(--muted-foreground);
+  text-align: center;
+  font-size: .875rem;
+}
+
+.spatial-zoom {
+  position: absolute;
+  z-index: 2;
+  inset: .65rem .65rem auto auto;
+  display: flex;
+  gap: .25rem;
+}
+
+.spatial-zoom button { width: 2.65rem; height: 2.65rem; background: var(--background); }
+.spatial-zoom button:hover { background: var(--accent); }
+.spatial-inspector { align-items: end; }
+.spatial-inspector fieldset { min-width: 0; }
+.spatial-inspector legend { margin-bottom: .25rem; font-size: .75rem; color: var(--muted-foreground); }
+.spatial-layer-list { display: flex; flex-wrap: wrap; gap: .1rem .9rem; }
+.spatial-layer-list label {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2.25rem;
+  overflow-wrap: anywhere;
+  font-size: .82rem;
+  cursor: pointer;
+}
+
+.spatial-layer-list input,
+.spatial-section-control input { accent-color: var(--primary); }
+.spatial-swatch { display: inline-block; flex: none; width: .65rem; height: .65rem; border-radius: 50%; }
+.spatial-section-bar {
+  display: grid;
+  gap: .65rem;
+  padding: 0 1rem .75rem;
+}
+.spatial-section-bar button { justify-self: start; min-height: 2.25rem; }
+.spatial-section-control {
+  width: 100%;
+  padding-top: .8rem;
+  border-top: 1px solid var(--border);
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.spatial-section-control label, .spatial-range-ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .3rem 1rem;
+}
+
+.spatial-section-control label > span { display: inline-flex; gap: .4rem; align-items: center; }
+.spatial-section-control input { width: 100%; margin-block: .1rem; min-height: 1.8rem; }
+.spatial-range-ends, .spatial-section-control p, .spatial-note { font-size: .75rem; color: var(--muted-foreground); }
+.spatial-section-control p { margin-top: .35rem; }
+.spatial-note { flex-basis: 100%; }
+
+.spatial-workspace[data-lesson-mode] .spatial-stage { height: clamp(13rem, 52vw, 21rem); }
+.spatial-diagrams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .6rem;
+  padding: .65rem .75rem .75rem;
+  border-bottom: 1px solid var(--border);
+}
+.spatial-diagrams > div:only-child { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: .3rem .65rem; }
+.spatial-diagrams > div:only-child > p:first-child { grid-column: 1 / -1; }
+.spatial-diagrams p { font-size: .75rem; line-height: 1.45; overflow-wrap: anywhere; }
+.spatial-diagrams p:last-child { color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.spatial-lesson-diagram { display: block; width: 100%; max-height: 9rem; color: var(--foreground); }
+.spatial-lesson-diagram[data-draggable] { touch-action: none; cursor: crosshair; border-radius: .35rem; }
+.spatial-lesson-diagram[data-draggable]:focus-visible { outline: 2px solid var(--ring); }
+.spatial-lesson-diagram text { font-size: 11px; fill: currentColor; }
+.spatial-diagram-axes { fill: none; stroke: var(--muted-foreground); stroke-width: 1; }
+.spatial-diagram-region { fill: color-mix(in srgb, #43846c 24%, var(--background)); stroke: #43846c; stroke-width: 1.5; }
+.dark .spatial-diagram-region { stroke: #80b6a3; }
+.spatial-diagram-cursor { fill: none; stroke: #a85626; stroke-width: 2.5; }
+.spatial-diagram-handle { fill: #a85626; stroke: var(--background); stroke-width: 1.5; }
+.dark .spatial-diagram-cursor { stroke: #efac72; }
+.dark .spatial-diagram-handle { fill: #efac72; }
+.spatial-settings > summary { cursor: pointer; padding: .65rem .8rem; font-size: .8rem; color: var(--muted-foreground); }
+.spatial-settings > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+@media (max-width: 36rem) {
+  .spatial-header, .spatial-inspector { padding: .65rem .75rem; }
+  .spatial-stage, .spatial-stage--compact { height: clamp(19rem, 88vw, 24rem); }
+  .spatial-camera button { padding-inline: .45rem; min-height: 2.65rem; }
+  .spatial-zoom button { width: 2.4rem; height: 2.65rem; }
+  .spatial-section-bar { padding-inline: .75rem; }
+  .spatial-section-bar button { min-height: 2.65rem; }
+}
+
+.spatial-opacity { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .7rem; font-size: .8rem; }
+.spatial-opacity input { grid-column: 1 / -1; width: 100%; min-height: 1.5rem; accent-color: var(--primary); }
+.spatial-section-control .spatial-tools { margin-bottom: .5rem; }
+.spatial-fallback .spatial-lesson-diagram { max-height: 14rem; }
+.spatial-stage-status.spatial-fallback { justify-content: start; padding: .75rem; overflow-y: auto; }

@@ -1,14 +1,42 @@
 import { describe, expect, it } from "vitest";
 import { exampleById } from "./examples";
 import { solveResultSchema, visualizationSpecSchema } from "./math-schema";
-import { createSpatialTraces } from "./spatial-plot";
-import { visualizationForStep } from "./step-visualization";
+import { createSpatialTraces, spatialCrossSection, spatialMeshSection, spatialSectionMesh, spatialSolidBounds } from "./spatial-plot";
+import { progressiveVisualization, spatialLessonForStep, visualizationForStep } from "./step-visualization";
 
 const solution = exampleById["example-triple-integral"];
 const scene = solution.visualization!;
 const solid = scene.layers[2];
 
 describe("three-dimensional integral visualization", () => {
+  it("connects the worked example to only the current step's geometry", () => {
+    expect(solution.steps.map((step) => spatialLessonForStep(scene, step))).toEqual([
+      expect.objectContaining({ mode: "projection", layerIds: ["projection"] }),
+      expect.objectContaining({ mode: "height", layerIds: ["projection", "roof"] }),
+      expect.objectContaining({ mode: "section", layerIds: ["solid"], targetId: "solid" }),
+    ]);
+    expect(spatialLessonForStep(scene, { ...solution.steps[2], visualLayerIds: ["roof"] })?.mode).toBe("observe");
+    expect(spatialLessonForStep(scene, { ...solution.steps[2], visualLayerIds: ["missing"] })).toBeUndefined();
+  });
+
+  it("keeps an exploratory point within the actual base and evaluates its vertical endpoints", () => {
+    const bounds = spatialSolidBounds(scene, solid);
+    expect(bounds.heightAt(0.25, 0.25)).toEqual({ y: 0.25, lower: 0, upper: 0.5 });
+    expect(bounds.heightAt(0.25, 1)).toEqual({ y: 0.75, lower: 0, upper: 0 });
+  });
+
+  it("evaluates a constant-x section from the original nested bounds", () => {
+    const section = spatialCrossSection(scene, solid, 0.25);
+    expect(section[0]).toEqual({ y: 0, lower: 0, upper: 0.75 });
+    expect(section.at(-1)).toEqual({ y: 0.75, lower: 0, upper: 0 });
+    expect(section.every(({ y, upper }) => Math.abs(upper + y - 0.75) < 1e-12)).toBe(true);
+    const face = spatialSectionMesh(0.25, section);
+    expect(face.x.every((value) => value === 0.25)).toBe(true);
+    expect(face.i).toHaveLength(2 * (section.length - 1));
+    expect(spatialCrossSection(scene, solid, 1).every(({ upper, lower }) => upper === lower)).toBe(true);
+    expect(() => spatialCrossSection(scene, solid, 1.1)).toThrow("超出积分区域");
+  });
+
   it("renders the unit ball when boundary roots have negative roundoff", () => {
     const ball = { ...scene, xDomain: [-1, 1] as [number, number], yDomain: [-1, 1] as [number, number], zDomain: [-1, 1] as [number, number], layers: [{ ...solid,
       yBounds: ["-sqrt(1-x^2)", "sqrt(1-x^2)"] as [string, string],
@@ -50,6 +78,39 @@ describe("three-dimensional integral visualization", () => {
     expect([...edges.values()].every((faces) => faces === 2)).toBe(true);
     expect(x.every((v, n) => v >= 0 && y[n] >= 0 && z[n] >= 0 && v + y[n] + z[n] <= 1 + 1e-12)).toBe(true);
     expect(volume).toBeCloseTo(1 / 6, 10);
+  });
+
+  it("intersects the tetrahedron mesh along Y and Z without swapping coordinates", () => {
+    const [mesh] = createSpatialTraces({ ...scene, layers: [solid] }, []);
+    for (const axis of ["y", "z"] as const) {
+      const points = spatialMeshSection(mesh, axis, 0.25).flat();
+      expect(points.length).toBeGreaterThan(3);
+      expect(points.every(([u, v]) => u >= 0 && v >= 0 && u + v <= 0.75 + 1e-12)).toBe(true);
+      expect(points.some(([u, v]) => Math.abs(u - 0.75) < 1e-12 && v === 0)).toBe(true);
+      expect(points.some(([u, v]) => u === 0 && Math.abs(v - 0.75) < 1e-12)).toBe(true);
+    }
+  });
+
+  it("validates dimensional data and samples a spatial parametric curve from its stated interval", () => {
+    const curve = { id: "helix", label: "螺旋线", type: "curve3d" as const,
+      coordinates: ["cos(t)", "sin(t)", "t"] as [string, string, string], domain: [0, 2] as [number, number] };
+    const spec = { ...scene, layers: [curve] };
+    expect(visualizationSpecSchema.safeParse(spec).success).toBe(true);
+    expect(visualizationSpecSchema.safeParse({ ...spec, kind: "cartesian" }).success).toBe(false);
+    expect(visualizationSpecSchema.safeParse({ ...spec, layers: [{ ...curve, domain: undefined }] }).success).toBe(false);
+    const [trace] = createSpatialTraces(spec, []);
+    expect(trace).toMatchObject({ type: "scatter3d", mode: "lines" });
+    expect(trace.z.at(-1)).toBe(2);
+    expect(trace.y.at(-1)).toBeCloseTo(Math.sin(2));
+  });
+
+  it("keeps prior layers for the guide but releases future layers only in full view", () => {
+    const first = progressiveVisualization(scene, solution.steps, 0, false);
+    expect(first.spec.layers.map(({ id }) => id)).toEqual(["projection"]);
+    const last = progressiveVisualization(scene, solution.steps, 2, false);
+    expect(last.activeIds).toEqual(["solid"]);
+    expect(last.context.map(({ id }) => id)).toEqual(["projection", "roof"]);
+    expect(progressiveVisualization(scene, solution.steps, 0, true).spec.layers).toEqual(scene.layers);
   });
 
   it("rejects dimension mismatches, missing bounds, reversed bounds and unsafe expressions", () => {

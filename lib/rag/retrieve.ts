@@ -1,12 +1,13 @@
 import rawCorpus from "@/data/knowledge/derivatives.json";
 import rawVectors from "@/data/rag-index/vectors.json";
-import { corpusSchema, serverTextbookId, type EvidenceCard, type RagSnapshot, type PersonalExcerpt } from "./schema";
+import { corpusSchema, isCuratedGraphCard, serverTextbookId, type EvidenceCard, type RagSnapshot, type PersonalExcerpt } from "./schema";
 import { mergePersonalEvidence } from "@/lib/personal-library";
 import { createBm25, reciprocalRankFusion, type RankedHit } from "./bm25";
 import { inKnowledgeScope } from "./tokenize";
 import { filterTextbookCards, textbookSourceIds } from "@/lib/textbooks";
 import { readServerCards } from "@server-textbook-store";
 import { expandCourseGraph } from "./course-graph";
+import { readTextbookTutorLinks } from "@/lib/textbook-graph";
 
 export const knowledgeCorpus = corpusSchema.parse(rawCorpus);
 export const knowledgeCards: EvidenceCard[] = knowledgeCorpus.cards.filter((card) => card.reviewStatus !== "draft")
@@ -14,12 +15,22 @@ export const knowledgeCards: EvidenceCard[] = knowledgeCorpus.cards.filter((card
 export const searchText = (card: EvidenceCard) => [card.title, ...card.keywords, card.statement, ...card.formulas,
   ...card.conditions.map((condition) => condition.text), ...card.pitfalls].join("\n");
 const lexicalSearch = createBm25(knowledgeCards.map((card) => ({ id: card.id, text: searchText(card) })));
+const serverIndexes = new WeakMap<EvidenceCard[], ReturnType<typeof createBm25>>();
+function searchServerCards(cards: EvidenceCard[], query: string) {
+  let search = serverIndexes.get(cards);
+  if (!search) {
+    search = createBm25(cards.map((card) => ({ id: card.id, text: searchText(card) })));
+    serverIndexes.set(cards, search);
+  }
+  return search(query);
+}
 const cardById = new Map(knowledgeCards.map((card) => [card.id, card]));
 type VectorIndex = { ready: boolean; model: string; revision: string; dimensions: number; sourceHash: string;
   queryInstruction: string; vectors: Array<{ id: string; values: number[] }> };
 const vectors: VectorIndex = rawVectors;
 
 export type RetrievalResult = { snapshot: RagSnapshot; ranking: RankedHit[] };
+type BundledTrace = NonNullable<RagSnapshot["trace"]>["bundled"];
 export type RetrievalOptions = {
   personalExcerpts?: PersonalExcerpt[];
   textbookIds?: string[];
@@ -76,15 +87,15 @@ async function vectorSearch(query: string, options: RetrievalOptions, index: Vec
   } finally { clearTimeout(timer); }
 }
 
-async function retrieveCourseKnowledge(query: string, options: RetrievalOptions, candidates: EvidenceCard[]): Promise<RetrievalResult> {
-  const started = Date.now();
+async function retrieveCourseKnowledge(query: string, options: RetrievalOptions, candidates: EvidenceCard[]): Promise<RetrievalResult & { bundled: BundledTrace }> {
   const allowedIds = candidates.length < knowledgeCards.length ? new Set(candidates.map((card) => card.id)) : undefined;
   const snapshot: RagSnapshot = { version: 1, knowledgeBaseVersion: knowledgeCorpus.version, status: "no_match",
     retrievalMode: "none", vectorStatus: "not_requested", cards: [], usedKnowledgeIds: [], retrievalMs: 0,
     message: "未在已收录教材中找到相关的已核对条目。",
     ...(options.textbookIds ? { textbookIds: options.textbookIds } : {}) };
-  if (!candidates.length) return { snapshot, ranking: [] };
-  if (!inKnowledgeScope(query)) return { snapshot, ranking: [] };
+  if (!candidates.length || !inKnowledgeScope(query)) return { snapshot, ranking: [], bundled: {
+    status: candidates.length ? "outside_scope" : "no_cards", keywordHits: 0, semanticHits: 0, vectorStatus: "not_requested",
+  } };
   const lexical = candidates.length === knowledgeCards.length ? lexicalSearch(query) : createBm25(candidates.map((card) => ({ id: card.id, text: searchText(card) })))(query);
   let dense: RankedHit[] = [];
   if (options.mode !== "text") {
@@ -101,22 +112,27 @@ async function retrieveCourseKnowledge(query: string, options: RetrievalOptions,
   snapshot.cards = lexical.length ? ranking.map((hit) => cardById.get(hit.id)!).filter(Boolean) : [];
   snapshot.status = snapshot.cards.length ? "matched" : "no_match";
   snapshot.retrievalMode = snapshot.cards.length ? dense.length ? options.mode === "vector" ? "vector" : "hybrid" : "text" : "none";
-  snapshot.retrievalMs = Date.now() - started;
   if (snapshot.cards.length) snapshot.message = dense.length
     ? "已检索课程资料；请结合每一步的引用和条件说明核对。"
     : "已使用文本检索课程资料；语义检索未启用或暂不可用。";
-  return { snapshot, ranking: snapshot.cards.length ? ranking : [] };
+  return { snapshot, ranking: snapshot.cards.length ? ranking : [], bundled: {
+    status: "searched", keywordHits: lexical.length, semanticHits: dense.length, vectorStatus: snapshot.vectorStatus,
+  } };
 }
 
 export async function retrieveKnowledge(query: string, options: RetrievalOptions = {}): Promise<RetrievalResult> {
   const started = Date.now();
   const bundled = filterTextbookCards(knowledgeCards, textbookSourceIds(options.textbookIds));
-  const base = await retrieveCourseKnowledge(query, options, bundled);
   const serverIds = options.textbookIds?.filter((id) => serverTextbookId.test(id));
-  const server = await readServerCards(serverIds, !options.includeExercises);
+  const [{ bundled: bundledTrace, ...base }, server] = await Promise.all([
+    retrieveCourseKnowledge(query, options, bundled),
+    readServerCards(serverIds, !options.includeExercises),
+  ]);
+  let databaseHits = 0;
   if (server.length) {
     const byId = new Map([...base.snapshot.cards, ...server].map((card) => [card.id, card]));
-    const rank = createBm25(server.map((card) => ({ id: card.id, text: searchText(card) })))(query);
+    const rank = searchServerCards(server, query);
+    databaseHits = rank.length;
     if (rank.length) {
       base.ranking = reciprocalRankFusion([base.ranking, rank]);
       base.snapshot.cards = base.ranking.flatMap(({ id }) => byId.has(id) ? [byId.get(id)!] : []);
@@ -124,22 +140,30 @@ export async function retrieveKnowledge(query: string, options: RetrievalOptions
       if (base.snapshot.retrievalMode !== "text" && base.snapshot.retrievalMode !== "none") base.snapshot.retrievalMode = "hybrid";
       else base.snapshot.retrievalMode = "text";
       base.snapshot.message = "已检索课程资料；数据库教材使用关键词检索，引用及适用条件请对照来源。";
-      base.snapshot.retrievalMs = Date.now() - started;
     } else if (!base.snapshot.cards.length) {
       base.snapshot.message = "已检索所选教材，未找到相关的已核对条目。";
     }
   }
-  if (options.personalExcerpts?.length) {
-    const snapshot = mergePersonalEvidence(base.snapshot, query, options.personalExcerpts.filter((item) => item.structured?.category !== "exercise"), options.textbookIds);
-    base.snapshot = { ...snapshot, retrievalMs: Date.now() - started };
+  const personal = options.personalExcerpts?.filter((item) =>
+    item.structured?.category !== "exercise" && (!options.textbookIds || options.textbookIds.includes(item.textbookId))) ?? [];
+  if (personal.length) {
+    const snapshot = mergePersonalEvidence(base.snapshot, query, personal, options.textbookIds);
+    base.snapshot = snapshot;
     base.ranking = snapshot.cards.map((card, index) => ({ id: card.id, score: 1 / (index + 1) }));
   }
   if (options.expandGraph) {
-    const expanded = expandCourseGraph(base.snapshot.cards, [...bundled, ...server], query);
+    const anchorIds = base.snapshot.cards.slice(0, 2).filter(isCuratedGraphCard).map(({ id }) => id);
+    const links = await readTextbookTutorLinks(anchorIds);
+    const expanded = expandCourseGraph(base.snapshot.cards, [...bundled, ...server], query, links);
     if (expanded) {
-      base.snapshot = { ...base.snapshot, ...expanded, retrievalMs: Date.now() - started };
+      base.snapshot = { ...base.snapshot, ...expanded };
       base.ranking = expanded.cards.map((card, index) => ({ id: card.id, score: 1 / (index + 1) }));
     }
   }
+  base.snapshot.retrievalMs = Date.now() - started;
+  base.snapshot.trace = {
+    query: query.slice(0, 2000), bundled: bundledTrace, database: { cards: server.length, keywordHits: databaseHits },
+    personalExcerpts: personal.length, graphRequested: !!options.expandGraph,
+  };
   return base;
 }

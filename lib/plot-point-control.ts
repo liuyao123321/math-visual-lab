@@ -1,7 +1,7 @@
 import type { VisualizationSpec } from "./math-schema";
 import { evaluateExpression } from "./math";
 
-export type PlotAxis = { range: number[]; _offset: number; _length: number };
+export type PlotAxis = { range: number[]; _offset: number; _length: number; dtick?: number | string; tick0?: number };
 export type PlotViewport = { xaxis: PlotAxis; yaxis: PlotAxis };
 
 /** A point is draggable only when its horizontal coordinate is an approved
@@ -49,4 +49,16 @@ export function plotDragValue(axis: PlotAxis | undefined, localX: number, parame
   if (!validAxis(axis)) return null;
   const ratio = (localX - axis._offset) / axis._length;
   return snapPlotParameter(axis.range[0] + ratio * (axis.range[1] - axis.range[0]), parameter);
+}
+
+export function plotCoordinates(view: PlotViewport | undefined, left: number, top: number): [number, number] | undefined {
+  if (!validAxis(view?.xaxis) || !validAxis(view?.yaxis)) return;
+  const { xaxis, yaxis } = view;
+  const u = (left - xaxis._offset) / xaxis._length;
+  const v = (top - yaxis._offset) / yaxis._length;
+  if (![u, v].every((value) => Number.isFinite(value) && value >= 0 && value <= 1)) return;
+  return [
+    Number((xaxis.range[0] + u * (xaxis.range[1] - xaxis.range[0])).toPrecision(5)),
+    Number((yaxis.range[1] - v * (yaxis.range[1] - yaxis.range[0])).toPrecision(5)),
+  ];
 }

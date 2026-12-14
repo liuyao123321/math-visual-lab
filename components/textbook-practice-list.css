@@ -1,0 +1,8 @@
+.textbook-practice-list { margin-block: 1rem; }
+.textbook-practice-list > h2 { font-size: 1rem; font-weight: 650; }
+.textbook-practice-list ul { margin-block-start: .5rem; }
+.textbook-practice-list li { padding-block: .65rem; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.textbook-practice-paper { font-size: .88rem; font-weight: 600; }
+.textbook-practice-question, .textbook-practice-reason { margin-block-start: .2rem; font-size: .82rem; line-height: 1.55; color: var(--muted-foreground); }
+.textbook-practice-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.textbook-practice-actions a { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.5rem; width: fit-content; font-size: .82rem; text-decoration: underline; text-underline-offset: .2em; }

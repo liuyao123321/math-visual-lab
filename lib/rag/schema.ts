@@ -128,6 +128,20 @@ export const stepKnowledgeSchema = {
   conditionChecks: z.array(conditionCheckSchema).max(16).optional(),
 };
 
+const count = z.number().int().nonnegative();
+const retrievalTraceSchema = z.object({
+  query: z.string().max(2000),
+  bundled: z.object({
+    status: z.enum(["searched", "no_cards", "outside_scope"]),
+    keywordHits: count,
+    semanticHits: count,
+    vectorStatus: z.enum(["ready", "unavailable", "index_mismatch", "not_requested"]),
+  }),
+  database: z.object({ cards: count, keywordHits: count }),
+  personalExcerpts: count,
+  graphRequested: z.boolean(),
+});
+
 export const ragSnapshotSchema = z.object({
   version: z.literal(1), knowledgeBaseVersion: z.string().max(80),
   status: z.enum(["matched", "no_match", "not_used"]),
@@ -138,6 +152,7 @@ export const ragSnapshotSchema = z.object({
   graphLinks: z.array(graphLinkSchema).max(2).optional(),
   usedKnowledgeIds: z.array(id).max(4),
   retrievalMs: z.number().finite().nonnegative(),
+  trace: retrievalTraceSchema.optional(),
   textbookIds: z.array(id).min(1).max(10).optional(),
 }).superRefine((snapshot, context) => {
   const ids = new Set(snapshot.cards.map((card) => card.id));

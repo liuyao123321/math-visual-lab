@@ -8,12 +8,13 @@ export const practiceHistoryItemSchema = practiceBasisSchema.extend({
 });
 export type PracticeHistoryItem = z.infer<typeof practiceHistoryItemSchema>;
 
+const limit = z.number().int().min(1).max(15).optional();
 export const practiceTrainingRequestSchema = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("topics"), topics: z.array(z.string().trim().min(1).max(80)).min(1).max(300) }),
-  z.object({ mode: z.literal("smart"), history: z.array(practiceBasisSchema).min(1).max(12) }),
+  z.object({ limit, mode: z.literal("topics"), topics: z.array(z.string().trim().min(1).max(80)).min(1).max(300) }),
+  z.object({ limit, mode: z.literal("smart"), history: z.array(practiceBasisSchema).min(1).max(12) }),
 ]);
 
-export type PracticeTopic = { id: string; label: string; count: number; chapter?: true };
+export type PracticeTopic = { id: string; label: string; count: number; subject?: string; chapter?: true; group?: string; keys?: number[] };
 export const practiceVariantSourceSchema = z.object({
   id: z.string().min(1).max(20),
   kind: z.enum(["history", "bank"]),
@@ -23,7 +24,7 @@ export const practiceVariantSourceSchema = z.object({
 export type PracticeVariantSource = z.infer<typeof practiceVariantSourceSchema>;
 
 export const practiceVariantsSchema = z.object({
-  questions: practiceMultipleChoiceQuestionSchema.omit({ id: true, source: true, variantOf: true })
+  questions: practiceMultipleChoiceQuestionSchema.omit({ id: true, subject: true, source: true, variantOf: true })
     .extend({ sourceId: practiceVariantSourceSchema.shape.id }).array().max(8),
 });
 
@@ -53,4 +54,15 @@ export function hasDistinctVariantChoices(options: readonly string[]) {
     return text;
   });
   return new Set(keys).size === options.length;
+}
+
+
+export function resolvePracticeTopics(catalog: PracticeTopic[], labels: string[]) {
+  const keys = new Set(labels.map(practiceTextKey));
+  return catalog.filter(item => item.count > 0 && (keys.has(practiceTextKey(item.id)) || keys.has(practiceTextKey(item.label))));
+}
+
+export function availableQuestions(items: PracticeTopic[]) {
+  return new Set(items.flatMap(item => item.keys ?? [])).size
+    + items.filter(item => !item.keys).reduce((sum, item) => sum + item.count, 0);
 }

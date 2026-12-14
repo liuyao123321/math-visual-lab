@@ -1,7 +1,7 @@
 import type { SolveResult } from "@/lib/math-schema";
 import type { RagSnapshot } from "./schema";
 
-export function citationError(solution: SolveResult, snapshot: RagSnapshot): string | null {
+export function citationError(solution: Pick<SolveResult, "steps">, snapshot: RagSnapshot): string | null {
   const cards = new Map(snapshot.cards.map((card) => [card.id, card]));
   for (const step of solution.steps) {
     const ids = step.knowledgeIds ?? [];
@@ -33,7 +33,7 @@ export function attachRagSnapshot(solution: SolveResult, snapshot: RagSnapshot):
   const next = { ...snapshot, usedKnowledgeIds };
   if (next.cards.length && !usedKnowledgeIds.length) {
     next.status = "not_used";
-    next.message = "已检索到候选资料，但本次解析未引用；请按通用AI解析核对。";
+    next.message = "已检索到候选资料，本次解析未引用。";
   }
   return { ...solution, rag: next };
 }

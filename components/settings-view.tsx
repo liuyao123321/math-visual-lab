@@ -76,7 +76,7 @@ export function SettingsView() {
             <span className="mb-2 block text-sm font-medium">AI 服务</span>
             <Select value={provider} onValueChange={changeProvider}>
               <SelectTrigger aria-label="AI 服务" className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>{Object.entries(tutorProviders).map(([id, service]) => <SelectItem key={id} value={id}>{service.label}{id === "glm" ? " · 免费模型" : ""}</SelectItem>)}</SelectContent>
+              <SelectContent>{Object.entries(tutorProviders).map(([id, service]) => <SelectItem key={id} value={id}>{service.label}{id === "glm" ? " · 免费模式" : ""}</SelectItem>)}</SelectContent>
             </Select>
           </label>
           <p className="text-xs text-muted-foreground">当前模型为 {currentProvider.models}。<a href={currentProvider.keyUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">获取 {currentProvider.label} API 密钥</a></p>
@@ -92,10 +92,10 @@ export function SettingsView() {
       </section>
 
       <section className="laboratory-panel mt-5">
-        <div className="border-b p-6"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary dark:text-primary"><Moon className="size-5" /></span><div><h2 className="font-semibold">显示与解析偏好</h2><p className="mt-1 text-sm text-muted-foreground">新题默认由 AI 推荐讲解方式；此处解析偏好作为旧题文字讲解的备用设置，可在答疑页手动切换。</p></div></div></div>
+        <div className="border-b p-6"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary dark:text-primary"><Moon className="size-5" /></span><div><h2 className="font-semibold">显示与答疑偏好</h2><p className="mt-1 text-sm text-muted-foreground">新题默认在答疑页「自动匹配」讲解方式，也可手动切换；此处用于未指定讲解方式时的默认展示。</p></div></div></div>
         <div className="grid gap-5 p-6 sm:grid-cols-2">
           <label><span className="mb-2 block text-sm font-medium">颜色模式</span><Select value={settings.theme} onValueChange={(value) => changeTheme(value as "light" | "dark" | "system")}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="system">跟随系统</SelectItem><SelectItem value="light">浅色模式</SelectItem><SelectItem value="dark">深色模式</SelectItem></SelectContent></Select></label>
-          <label><span className="mb-2 block text-sm font-medium">默认解析模式</span><Select value={settings.defaultMode} onValueChange={(value) => updateSettings({ defaultMode: value as ExplanationMode })}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="concise">简洁解析</SelectItem><SelectItem value="detailed">详细解析</SelectItem><SelectItem value="visual">可视化解析</SelectItem></SelectContent></Select></label>
+          <label><span className="mb-2 block text-sm font-medium">默认答疑方式</span><Select value={settings.defaultMode} onValueChange={(value) => updateSettings({ defaultMode: value as ExplanationMode })}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="concise">简洁答疑</SelectItem><SelectItem value="detailed">详细答疑</SelectItem><SelectItem value="visual">可视化答疑</SelectItem></SelectContent></Select></label>
         </div>
       </section>
 
@@ -116,7 +116,7 @@ export function SettingsView() {
         <div className="flex flex-col gap-3 border-t bg-muted/20 p-6 text-sm sm:flex-row sm:items-center sm:justify-between"><p className="max-w-xl leading-6 text-muted-foreground">开启后，只会发送上面的偏好和最多 3 个薄弱知识点、3 类高频错误及近 7 天练习数量；不会发送姓名、学号、完整错题库或原始照片。</p><Button variant="outline" onClick={() => { resetLearnerProfile(); toast.success("学习偏好已恢复默认值"); }}><RotateCcw />恢复默认偏好</Button></div>
       </section>
 
-      <section className="laboratory-panel mt-5 p-6"><h2 className="font-semibold">反馈与维护</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">网站记录匿名页面访问和功能使用次数，不自动收集题目、照片、个人教材或密钥。</p><div className="mt-4 flex flex-wrap gap-4"><a className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm text-primary-foreground" href="/feedback">提交问题反馈</a><a className="inline-flex min-h-11 items-center px-2 text-sm text-primary underline underline-offset-4" href="/developer">开发者控制台</a></div></section>
+      <section className="laboratory-panel mt-5 p-6"><h2 className="font-semibold">反馈与维护</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">网站记录匿名页面访问和功能使用次数，不自动收集题目、照片或密钥。</p><div className="mt-4 flex flex-wrap gap-4"><a className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm text-primary-foreground" href="/feedback">提交问题反馈</a><a className="inline-flex min-h-11 items-center px-2 text-sm text-primary underline underline-offset-4" href="/developer">开发者控制台</a></div></section>
     </main>
   );
 }

@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ChevronDown, GitBranch, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MathFormula, MathText } from "@/components/math-formula";
 import type { LibraryDocument } from "@/lib/knowledge-library";
 import { textbookReading, textbookRelations, textbookSearch, textbookSectionGroups, type TextbookEntry } from "@/lib/textbook-reading";
+import { textbookCardId, textbookGraphHref } from "@/lib/textbook-links";
+import { readReadingPosition, saveReadingPosition } from "@/lib/reading-position";
 import "./textbook-chapter-reader.css";
 
 type Reading = ReturnType<typeof textbookReading>;
@@ -29,13 +31,13 @@ function reveal(element: HTMLElement) {
   element.scrollIntoView?.({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
 }
 
-function Relations({ entry, section, reading, jump }: {
-  entry: TextbookEntry; section: ReadingSection; reading: Reading; jump: (target: ReaderTarget) => void;
+function Relations({ entry, section, reading, jump, label }: {
+  entry: TextbookEntry; section: ReadingSection; reading: Reading; jump: (target: ReaderTarget) => void; label: string;
 }) {
   const [open, setOpen] = useState(false);
   const relations = open ? textbookRelations(entry, section, reading) : null;
   return <details className="chapter-relations" onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary><GitBranch size={14} aria-hidden="true" /> 查看关系</summary>
+    <summary>{label === "查看关系" && <GitBranch size={14} aria-hidden="true" />}{label}</summary>
     {relations && <div className="chapter-relation-map">
       {relations.verified.length > 0 && <ul aria-label="已核对的关系">
         {relations.verified.map(({ entry: target, relation, rationale }) => <li key={target.id}>
@@ -61,6 +63,7 @@ function Entry({ entry, section, reading, jump, grouped }: {
   jump: (target: ReaderTarget) => void; grouped: boolean;
 }) {
   const question = entry.category !== "knowledge";
+  const graphCard = textbookCardId(entry.id);
   const Heading = grouped ? "h5" : "h4";
   const titleId = entry.id + "-title";
   const content = <div className="chapter-entry-content">
@@ -89,35 +92,42 @@ function Entry({ entry, section, reading, jump, grouped }: {
     </>}
     <footer className="chapter-entry-footer">
       <span>{entry.origin}</span>
-      {!question && <Relations entry={entry} section={section} reading={reading} jump={jump} />}
+      {graphCard && <a href={textbookGraphHref(graphCard)} className="chapter-graph-link">
+        <GitBranch size={14} aria-hidden="true" />查看关系
+      </a>}
+      {!question && <Relations entry={entry} section={section} reading={reading} jump={jump} label={graphCard ? "本书关联" : "查看关系"} />}
     </footer>
   </article>;
 }
 
-export function TextbookChapterReader({ document, initialSection, onBack }: {
-  document: LibraryDocument; initialSection?: string; onBack: () => void;
+export function TextbookChapterReader({ document, initialSection, initialEntry, onBack, actions }: {
+  document: LibraryDocument; initialSection?: string; initialEntry?: string; onBack: () => void; actions?: ReactNode;
 }) {
   const reading = useMemo(() => textbookReading(document), [document]);
   const search = useMemo(() => textbookSearch(reading), [reading]);
   const { sections, chapters, entries } = reading;
-  const initialIndex = Math.max(0, sections.findIndex(({ id }) => id === initialSection));
+  const [bookmark] = useState(() => initialSection || initialEntry ? null : readReadingPosition(document.id));
+  const initialTarget = entries.get(initialEntry ?? bookmark?.entry ?? "");
+  const initialIndex = initialTarget?.sectionIndex ?? Math.max(0, sections.findIndex(({ id }) => id === initialSection));
   const [selection, setSelection] = useState(() => sections[initialIndex]?.id);
   const [expandedChapter, setExpandedChapter] = useState<string | undefined>(() => sections[initialIndex]?.chapter);
   const [indexMode, setIndexMode] = useState<"formulas" | "examples">("formulas");
   const [showContents, setShowContents] = useState(false);
   const [showIndex, setShowIndex] = useState(false);
   const [query, setQuery] = useState("");
-  const pendingJump = useRef<string | null>(null);
+  const pendingJump = useRef<string | null>(initialTarget?.entry.id ?? null);
   const root = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const index = Math.max(0, sections.findIndex(({ id }) => id === selection));
   const section = sections[index];
   const groups = useMemo(() => section ? textbookSectionGroups(section.entries) : [], [section]);
   const ordered = groups.flatMap(({ entries }) => entries);
-  const formulas = ordered.filter(({ category }) => category === "knowledge").flatMap((entry) =>
-    entry.formulas.map((_, formula) => ({ id: entry.id, formula, label: entry.formulas.length === 1 ? entry.title : entry.title + " · 公式 " + (formula + 1) })));
+  const formulaGroups = groups.flatMap((group) => {
+    const items = group.entries.filter((entry) => entry.category === "knowledge" && entry.formulas.length);
+    if (!items.length) return [];
+    return group.title ? [{ title: group.title, items }] : items.map((entry) => ({ title: entry.title, items: [entry] }));
+  });
   const examples = ordered.filter(({ category }) => category !== "knowledge").map(({ id, title }) => ({ id, label: title }));
-  const shortcuts = indexMode === "formulas" ? formulas : examples;
   const matches = search(query);
 
   function show(targetId: string) {
@@ -138,8 +148,29 @@ export function TextbookChapterReader({ document, initialSection, onBack }: {
   }
   function jump({ id, formula }: ReaderTarget) {
     const target = entries.get(id);
-    if (target) choose(target.sectionIndex, formula === undefined ? id : formulaId(id, formula));
+    if (target) {
+      saveReadingPosition(document.id, { entry: id, section: document.personal ? undefined : sections[target.sectionIndex].id });
+      choose(target.sectionIndex, formula === undefined ? id : formulaId(id, formula));
+    }
   }
+  const firstEntry = section?.entries[0]?.id;
+  const sectionId = section?.id;
+  useEffect(() => {
+    if (!firstEntry || !sectionId || !root.current) return;
+    const remember = (entry: string) => saveReadingPosition(document.id, {
+      entry, section: document.personal ? undefined : sectionId,
+    });
+    remember(pendingJump.current?.replace(/-formula-\d+$/, "") || firstEntry);
+    if (typeof IntersectionObserver === "undefined") return;
+    // Track the card crossing the reading line, without a scroll handler.
+    const line = Math.round(window.innerHeight * .35);
+    const observer = new IntersectionObserver((changes) => {
+      const current = changes.find((item) => item.isIntersecting);
+      if (current) remember(current.target.id);
+    }, { rootMargin: "-" + line + "px 0px -" + (window.innerHeight - line - 1) + "px 0px" });
+    root.current.querySelectorAll("article.chapter-entry").forEach((entry) => observer.observe(entry));
+    return () => observer.disconnect();
+  }, [document.id, document.personal, firstEntry, sectionId]);
   useEffect(() => {
     const target = pendingJump.current;
     if (target === null) return;
@@ -161,11 +192,13 @@ export function TextbookChapterReader({ document, initialSection, onBack }: {
   return <section ref={root} className="chapter-reader" aria-label="教材阅读">
     <div className="chapter-toolbar">
       <Button variant="ghost" onClick={onBack}><ArrowLeft />返回教材</Button>
+      {actions}
     </div>
     <header className="chapter-header">
       <h2>{document.title}</h2>
       <span className="chapter-coverage">已收录 {sections.length} 节 · {entries.size} 条</span>
     </header>
+    {initialEntry && !initialTarget && <p role="status" className="chapter-empty">本书找不到链接所指的条目。</p>}
     {!section ? <p className="chapter-empty">这份教材暂时没有已收录的内容。</p> : <div className="chapter-layout">
       <aside className="chapter-left" aria-label="目录与查找">
         <button type="button" className="chapter-mobile-toggle chapter-contents-toggle" aria-controls="chapter-contents"
@@ -209,11 +242,25 @@ export function TextbookChapterReader({ document, initialSection, onBack }: {
             <button type="button" aria-pressed={indexMode === "formulas"} onClick={() => setIndexMode("formulas")}>公式速查</button>
             <button type="button" aria-pressed={indexMode === "examples"} onClick={() => setIndexMode("examples")}>例题与习题</button>
           </div>
-          <div className="chapter-index-items">
-            {shortcuts.map((target) => <button key={target.label + target.id} type="button" onClick={() => jump(target)}>
+          <div key={section.id + indexMode} className="chapter-index-items">
+            {indexMode === "formulas" ? formulaGroups.map(({ title, items }, i) => {
+              const count = items.reduce((sum, entry) => sum + entry.formulas.length, 0);
+              return <details className="formula-group" key={items[0].id} open={i === 0 || formulaGroups.length <= 3}>
+                <summary><ChevronDown size={14} aria-hidden="true" /><span>{title}</span><small>{count}</small></summary>
+                {items.map((entry) => <div key={entry.id}>
+                  {entry.title !== title && <h4>{entry.title}</h4>}
+                  {entry.formulas.map((value, formula) => <button type="button" key={formula}
+                    aria-label={entry.title + " · 公式 " + (formula + 1)}
+                    onClick={() => jump({ id: entry.id, formula })}>
+                    <MathFormula value={value} block={false} />
+                    <ArrowDown size={13} aria-hidden="true" />
+                  </button>)}
+                </div>)}
+              </details>;
+            }) : examples.map((target) => <button key={target.id} type="button" onClick={() => jump(target)}>
               <span>{target.label}</span><ArrowDown size={13} aria-hidden="true" />
             </button>)}
-            {!shortcuts.length && <p role="status">本节暂无{indexMode === "formulas" ? "独立公式" : "例题或习题"}。</p>}
+            {!(indexMode === "formulas" ? formulaGroups : examples).length && <p role="status">本节暂无{indexMode === "formulas" ? "独立公式" : "例题或习题"}。</p>}
           </div>
         </div>
       </aside>

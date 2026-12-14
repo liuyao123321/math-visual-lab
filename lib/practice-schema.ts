@@ -22,6 +22,7 @@ export const practicePaperQuestionSchema = practiceResultSchema.extend({
   id: z.string().min(1).max(80),
   expectedConcepts: z.array(z.string().min(1).max(100)).min(1).max(6),
   source: z.string().trim().min(1).max(400).optional(),
+  subject: z.string().trim().min(1).max(80).optional(),
   variantOf: z.enum(["history", "bank"]).optional(),
   choices: practiceChoicesSchema.optional(),
 });
@@ -44,5 +45,5 @@ export const paperSchema = z.object({
 }).refine(hasUniqueQuestionIds, { path: ["questions"], message: "题目 ID 不能重复" });
 export type PracticePaper = z.infer<typeof paperSchema>;
 
-export const matchedPracticeSchema = z.object({ questions: z.array(practiceMultipleChoiceQuestionSchema).max(8) })
+export const matchedPracticeSchema = z.object({ questions: z.array(practiceMultipleChoiceQuestionSchema).max(15) })
   .refine(hasUniqueQuestionIds, { path: ["questions"], message: "题目 ID 不能重复" });

@@ -64,10 +64,10 @@ export function practiceQuestionFromBank(
 ): z.infer<typeof practiceMultipleChoiceQuestionSchema> {
   const { question: text, hint, answerLatex, topics, difficulty, expectedConcepts, sourcePages } = question;
   const sourceLabel = [source, question.source, sourcePages && "PDF 第 " + sourcePages.join("、") + " 页"].filter(Boolean).join(" · ");
-  return { id, question: text, hint, answerLatex, topics, difficulty, expectedConcepts, choices, source: sourceLabel.slice(0, 400) };
+  return { id, subject: question.subject, question: text, hint, answerLatex, topics, difficulty, expectedConcepts, choices, source: sourceLabel.slice(0, 400) };
 }
 
-export function matchPractice(basis: PracticeBasis, entries: readonly ImportedPractice[]) {
+export function matchPractice(basis: PracticeBasis, entries: readonly ImportedPractice[], limit = 8) {
   const subject = normalize(basis.subject);
   const type = normalize(basis.questionType);
   const topics = new Set(basis.topics.map(normalize).filter((topic) => !broadTopics.has(topic)));
@@ -87,7 +87,7 @@ export function matchPractice(basis: PracticeBasis, entries: readonly ImportedPr
     if (seen.has(key)) continue;
     seen.add(key);
     matched.push(practiceQuestionFromBank(question, choices, source, "q" + (matched.length + 1)));
-    if (matched.length === 8) break;
+    if (matched.length === limit) break;
   }
   return matched;
 }

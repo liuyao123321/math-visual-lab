@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SolveWorkspace } from "@/components/solve-workspace";
-import { examples } from "@/lib/examples";
+import { examples as retiredFixtures } from "@/lib/examples";
+import { exampleExplanation } from "@/lib/example-explanations";
 import { exampleMethods } from "@/lib/alternative-methods";
 import { defaultSettings } from "@/lib/storage";
 import { useMathLabStore } from "@/lib/store";
@@ -10,18 +11,28 @@ import { readHandwritingSession } from "@/lib/handwriting-session";
 import { recognition, evaluation } from "@/testdata/handwriting";
 import type { HandwritingRecognition } from "@/lib/handwriting-schema";
 import { readSolveSession, SOLVE_SESSION_KEY } from "@/lib/solve-session";
+import { recordSolveHistory } from "@/lib/solve-history";
 import { questionAssessmentSchema } from "@/lib/math-schema";
 import * as photoInput from "@/lib/question-photo";
 import { TUTOR_MODE_EVENT } from "@/lib/tutor-navigation";
-import { readPracticeHistory } from "@/lib/practice-basis";
+import { readPracticeHistory, recordPracticeBasis } from "@/lib/practice-basis";
 import { TutorError } from "@/lib/tutor-client";
 import { questionSolveHref } from "@/lib/solve-links";
 import { mistakeFixture } from "@/testdata/mistake-view";
+import { testTextbook, testTextbookCard } from "@/testdata/textbook";
+import type { RagProgress, SolveProgress } from "@/lib/rag/progress";
+import type { RagSnapshot } from "@/lib/rag/schema";
 
 const testState = vi.hoisted(() => ({
   params: {} as Record<string, string>,
   callTutor: vi.fn(),
 }));
+
+const examples = retiredFixtures.map((item) => ({ ...item, id: "fixture-" + item.id }));
+
+function seedAnswer(index: number) {
+  useMathLabStore.setState({ currentSolution: examples[index] });
+}
 
 const clarificationResult = {
   ...examples[0], id: "clarify-goal", normalizedQuestion: "函数 f(x)=x^2-4x+3，题目要求尚未说明。",
@@ -56,15 +67,195 @@ vi.mock("@/lib/tutor-client", () => ({
 }));
 
 describe("SolveWorkspace tutoring flow", () => {
-  it("opens the pasted three-dimensional example without calling an AI service", async () => {
-    const example = examples.find(({ id }) => id === "example-triple-integral")!;
-    testState.params = { mode: "visual" };
+  it("previews only the allowed steps, clears retries, and ignores a late graph after editing", async () => {
+    useMathLabStore.setState({ currentSolution: null });
+    const pending = Promise.withResolvers<unknown>();
+    const answer = { ...examples[0], visualization: undefined, normalizedQuestion: "测试函数的性质" };
+    let emit!: (event: SolveProgress) => void;
+    testState.callTutor.mockImplementationOnce((_request, options) => {
+      emit = options.onSolveProgress;
+      return pending.promise;
+    });
     render(<SolveWorkspace />);
-    fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: example.normalizedQuestion } });
+    const input = screen.getByLabelText("数学题目");
+    fireEvent.change(input, { target: { value: answer.normalizedQuestion } });
     fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
-    expect(await screen.findByText("已打开内置示例解析，无需 API 密钥。")).toBeInTheDocument();
-    expect(screen.getAllByTestId("math-plot").length).toBeGreaterThan(0);
-    expect(testState.callTutor).not.toHaveBeenCalled();
+    act(() => {
+      emit({ type: "timing", stage: "assessment", ms: 125 });
+      emit({ type: "step", step: { ...answer.steps[0], title: "第一步预览" } });
+      emit({ type: "step", step: { ...answer.steps[1], title: "第二步预览" } });
+    });
+    expect(screen.getByText("第一步预览")).toBeVisible();
+    expect(screen.queryByText("第二步预览")).toBeNull();
+    act(() => emit({ type: "retry" }));
+    expect(screen.queryByText("第一步预览")).toBeNull();
+    act(() => emit({ type: "answer", solution: answer }));
+    expect(input).toBeEnabled();
+    expect(screen.getByText("正在补充图形…")).toBeVisible();
+    expect(useMathLabStore.getState().currentSolution?.id).toBe(answer.id);
+    fireEvent.change(input, { target: { value: "新的题目" } });
+    await act(async () => pending.resolve(examples[0]));
+    expect(input).toHaveValue("新的题目");
+    expect(useMathLabStore.getState().currentSolution?.visualization).toBeUndefined();
+  });
+
+  it("keeps the same 3D plot when revealing steps and after the solution completes", async () => {
+    testState.params = { mode: "visual" };
+    seedAnswer(3);
+    render(<SolveWorkspace />);
+    const figure = await screen.findByRole("figure", { name: "本题共享三维图形" });
+    const plot = within(figure).getByTestId("math-plot");
+    for (let next = 0; next < 2; next++) {
+      fireEvent.click(screen.getByRole("button", { name: "我理解了，继续" }));
+      expect(screen.getByTestId("math-plot")).toBe(plot);
+    }
+    const steps = screen.getByLabelText("图形对应步骤");
+    fireEvent.change(steps, { target: { value: "0" } });
+    expect(screen.getByTestId("math-plot")).toBe(plot);
+    expect(steps).toHaveValue("0");
+  });
+
+  it("keeps the custom drawing on the shared chart while releasing only the current step's layers", async () => {
+    testState.params = { mode: "detailed" };
+    seedAnswer(0);
+    render(<SolveWorkspace />);
+    const figure = within(await screen.findByRole("figure", { name: "本题绘图工作台" }));
+    expect(figure.getByTestId("math-plot")).toBeVisible();
+    expect(figure.queryByRole("button", { name: "隐藏顶点" })).not.toBeInTheDocument();
+    fireEvent.change(figure.getByRole("textbox", { name: "输入公式或坐标" }), { target: { value: "A = (1, 2)" } });
+    fireEvent.click(figure.getByRole("button", { name: "添加对象" }));
+    expect(figure.getByRole("button", { name: "编辑 A = (1, 2)" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "我理解了，继续" }));
+    expect(figure.getByRole("button", { name: "隐藏顶点" })).toBeVisible();
+    expect(figure.getByRole("button", { name: "编辑 A = (1, 2)" })).toBeInTheDocument();
+    fireEvent.click(figure.getByRole("button", { name: "编辑 A = (1, 2)" }));
+    fireEvent.change(figure.getByRole("textbox", { name: "输入公式或坐标" }), { target: { value: "A = (3, 4)" } });
+    fireEvent.click(figure.getByRole("button", { name: "保存对象" }));
+    expect(figure.getByRole("button", { name: "编辑 A = (3, 4)" })).toBeInTheDocument();
+    fireEvent.click(figure.getByRole("button", { name: "撤销绘图" }));
+    expect(figure.getByRole("button", { name: "编辑 A = (1, 2)" })).toBeInTheDocument();
+    fireEvent.click(figure.getByRole("button", { name: "重做绘图" }));
+    expect(figure.getByRole("button", { name: "编辑 A = (3, 4)" })).toBeInTheDocument();
+  });
+
+  it("guides a step with released context and lets the learner opt into the full figure", async () => {
+    testState.params = { mode: "visual" };
+    seedAnswer(0);
+    render(<SolveWorkspace />);
+    const figure = within(await screen.findByRole("figure", { name: "本题绘图工作台" }));
+    expect(figure.getByRole("heading", { name: "本步看图" })).toBeVisible();
+    fireEvent.click(figure.getByRole("button", { name: "图解下一步" }));
+    expect(figure.getByRole("list", { name: "本步高亮图层" })).toHaveTextContent("顶点新增");
+    expect(figure.getByText(/前序图层.*函数曲线/)).toBeVisible();
+    expect(figure.queryByRole("button", { name: "隐藏零点" })).not.toBeInTheDocument();
+    fireEvent.click(figure.getByRole("button", { name: "完整全图" }));
+    expect(figure.getByRole("button", { name: "隐藏零点" })).toBeVisible();
+    fireEvent.click(figure.getByRole("button", { name: "当前步渐进" }));
+    fireEvent.click(figure.getByRole("button", { name: "图解上一步" }));
+    expect(figure.getByLabelText("图形对应步骤")).toHaveValue("0");
+    expect(figure.queryByRole("button", { name: "隐藏顶点" })).not.toBeInTheDocument();
+  });
+
+  it("lets an unplotted solution switch separate free canvases and reset explorations", async () => {
+    const normalizedQuestion = "解释充分条件和必要条件的区别。";
+    testState.callTutor.mockResolvedValueOnce({ ...examples[0], id: "unplotted-test", normalizedQuestion, visualization: undefined });
+    render(<SolveWorkspace />);
+    fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: normalizedQuestion } });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    fireEvent.click(await screen.findByRole("button", { name: "打开二维绘图工作台" }));
+    const figure = within(await screen.findByRole("figure", { name: "自由绘图工作台" }));
+    fireEvent.change(figure.getByRole("textbox", { name: "输入公式或坐标" }), { target: { value: "y = a*x" } });
+    fireEvent.click(figure.getByRole("button", { name: "添加对象" }));
+    expect(figure.getByRole("slider", { name: "参数 a · y = a*x" })).toHaveValue("1");
+    fireEvent.click(figure.getByRole("button", { name: "三维画布" }));
+    expect(figure.queryByRole("slider", { name: "参数 a · y = a*x" })).not.toBeInTheDocument();
+    const drawingInput = figure.getByRole("textbox", { name: "输入公式或坐标" });
+    expect(drawingInput).toHaveValue("");
+    fireEvent.change(drawingInput, { target: { value: "Sphere((0, 0, 0), 2)" } });
+    fireEvent.click(figure.getByRole("button", { name: "添加对象" }));
+    expect(figure.getByRole("button", { name: /编辑 Sphere/ })).toBeInTheDocument();
+    fireEvent.click(figure.getByRole("button", { name: "二维画布" }));
+    expect(figure.getByRole("slider", { name: "参数 a · y = a*x" })).toBeVisible();
+    fireEvent.click(figure.getByRole("button", { name: "恢复画布" }));
+    expect(figure.queryByRole("slider", { name: "参数 a · y = a*x" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the retrieval details open while actual candidates become cited results", async () => {
+    const question = "驻点一定是极值点吗？";
+    const pending = Promise.withResolvers<unknown>();
+    const snapshot: RagSnapshot = {
+      version: 1, knowledgeBaseVersion: "test", status: "matched", retrievalMode: "text", vectorStatus: "not_requested",
+      message: "找到教材资料。", cards: [testTextbookCard], usedKnowledgeIds: [], retrievalMs: 17,
+      textbookIds: [testTextbook.id],
+      trace: { query: question, bundled: { status: "no_cards", keywordHits: 0, semanticHits: 0, vectorStatus: "not_requested" },
+        database: { cards: 1, keywordHits: 1 }, personalExcerpts: 0, graphRequested: true },
+    };
+    let onProgress: (event: RagProgress) => void = () => undefined;
+    testState.callTutor.mockImplementationOnce((_request, options) => {
+      onProgress = options.onRagProgress;
+      return pending.promise;
+    });
+    render(<SolveWorkspace />);
+    fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: question } });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    fireEvent.click(screen.getByText("查看检索过程"));
+    expect(await screen.findByRole("heading", { name: "知识库检索详情" })).toBeVisible();
+
+    act(() => onProgress({ type: "retrieved", snapshot }));
+    expect(screen.getByText("扫描 1 张卡片 · 关键词召回 1 条")).toBeVisible();
+    const candidate = screen.getByRole("region", { name: "候选资料" });
+    expect(within(candidate).getByText("待核对引用")).toBeVisible();
+    act(() => pending.resolve({
+      ...examples[0], id: "test-rag-result", normalizedQuestion: question,
+      steps: [{ ...examples[0].steps[0], knowledgeIds: [testTextbookCard.id], citationPurpose: "explain" }],
+      rag: { ...snapshot, usedKnowledgeIds: [testTextbookCard.id] },
+    }));
+    expect(await within(candidate).findByText("第 1 步引用")).toBeVisible();
+  });
+
+  it("opens a valid unlinked graph immediately and omits the successful result footer", async () => {
+    const normalizedQuestion = "观察这条曲线在给定范围内的变化。";
+    testState.callTutor.mockResolvedValueOnce({
+      ...examples[0], id: "unlinked-graph-test", normalizedQuestion,
+      steps: examples[0].steps.map((step) => ({ ...step, visualLayerIds: [] })),
+      limitations: ["本次仅作方法背景。", "图像数据不完整，已保留文字解析。"],
+    });
+    render(<SolveWorkspace />);
+    fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: normalizedQuestion } });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    const figure = await screen.findByRole("figure", { name: "本题绘图工作台" });
+    expect(within(figure).getByTestId("math-plot")).toBeVisible();
+    expect(screen.getByRole("button", { name: "我理解了，继续" })).toBeVisible();
+    expect(screen.queryByText(/本次仅作方法背景|图像数据不完整/)).not.toBeInTheDocument();
+  });
+
+  it("shows a locally supported spatial region even when the answer omitted its graph", async () => {
+    const normalizedQuestion = "求球体 x²+y²+z²≤9 在 z≥0 的部分体积。";
+    testState.callTutor.mockResolvedValueOnce({
+      ...examples[0], id: "missing-hemisphere-graph", normalizedQuestion, visualization: undefined,
+      steps: [{ ...examples[0].steps[0], title: "确定积分区域", visualLayerIds: [] }, ...examples[0].steps.slice(1)],
+    });
+    render(<SolveWorkspace />);
+    fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: normalizedQuestion } });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    const figure = await screen.findByRole("figure", { name: "本题共享三维图形" });
+    expect(within(figure).getByTestId("math-plot")).toBeVisible();
+    expect(within(figure).getByLabelText("图形对应步骤")).toHaveDisplayValue(/确定积分区域/);
+  });
+
+  it("ignores retired example links and submits an explicitly entered question to tutoring", async () => {
+    const fixture = examples[3];
+    useMathLabStore.setState({ currentSolution: null });
+    testState.params = { example: retiredFixtures[3].id, mode: "visual" };
+    testState.callTutor.mockResolvedValueOnce(fixture);
+    render(<SolveWorkspace />);
+    const input = screen.getByLabelText("数学题目");
+    expect(input).toHaveValue("");
+    expect(screen.queryByText(/内置示例|试用三重积分/)).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: fixture.normalizedQuestion } });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    await screen.findByRole("figure", { name: "本题共享三维图形" });
+    expect(testState.callTutor).toHaveBeenCalledWith(expect.objectContaining({ action: "solve", question: fixture.normalizedQuestion }), expect.anything());
   });
 
   it("shows that an unconfigured free service has stopped, while preserving a custom question", async () => {
@@ -80,19 +271,20 @@ describe("SolveWorkspace tutoring flow", () => {
     expect(testState.callTutor).toHaveBeenCalledTimes(1);
   });
 
-  it("gives offline modes distinct content and restores the selected teaching style", async () => {
-    testState.params = { example: examples[0].id, mode: "concise" };
+  it("regenerates a solved question when the tutoring mode changes and restores that mode", async () => {
+    const concise = { ...exampleExplanation(retiredFixtures[0], "concise"), id: examples[0].id };
+    const detailed = { ...exampleExplanation(retiredFixtures[0], "detailed"), id: examples[0].id };
+    useMathLabStore.setState({ currentSolution: concise });
+    testState.params = { mode: "concise" };
+    testState.callTutor.mockResolvedValueOnce(detailed);
     const page = render(<SolveWorkspace />);
-    expect(screen.getByText("用配方找顶点，用因式分解找零点。")).toBeInTheDocument();
     expect(screen.queryByText("为什么这样做")).not.toBeInTheDocument();
     act(() => { window.dispatchEvent(new CustomEvent(TUTOR_MODE_EVENT, { detail: { mode: "detailed" }, cancelable: true })); });
-    expect(screen.getAllByText("为什么这样做").length).toBeGreaterThan(0);
-    expect(screen.getByText("选择能直接读出目标信息的形式。")).toBeInTheDocument();
-    expect(testState.callTutor).not.toHaveBeenCalled();
+    expect(await screen.findByText("选择能直接读出目标信息的形式。")).toBeInTheDocument();
+    expect(testState.callTutor).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(readSolveSession()?.mode).toBe("detailed"));
     page.unmount(); testState.params = {}; render(<SolveWorkspace />);
     expect(screen.getByText("选择能直接读出目标信息的形式。")).toBeInTheDocument();
-    expect(testState.callTutor).not.toHaveBeenCalled();
   });
   it("blocks premature submit and ignores an older photo read after a new selection", async () => {
     let first!: (value: string) => void, second!: (value: string) => void;
@@ -334,7 +526,8 @@ describe("SolveWorkspace tutoring flow", () => {
   });
 
   it("does not reload the old example instead of the newly recognized work on refresh", async () => {
-    testState.params = { example: examples[0].id };
+    testState.params = { example: retiredFixtures[0].id };
+    useMathLabStore.setState({ currentSolution: null });
     testState.callTutor.mockResolvedValue(photoWork);
     render(<SolveWorkspace />); await uploadPhoto();
     await screen.findByLabelText("手写题目");
@@ -367,9 +560,104 @@ describe("SolveWorkspace tutoring flow", () => {
       mistakes: [],
       settings: defaultSettings,
       hydrated: true,
-      currentSolution: null,
+      currentSolution: examples[0],
       understandingAttempts: [],
     });
+  });
+
+  it("shows a single composer until submission and returns to it when editing the next question", async () => {
+    useMathLabStore.setState({ currentSolution: null });
+    const pending = Promise.withResolvers<unknown>();
+    testState.callTutor.mockReturnValueOnce(pending.promise);
+    render(<SolveWorkspace />);
+    const input = screen.getByLabelText("数学题目");
+    expect(screen.queryByLabelText("答疑区域切换")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("最近答疑")).not.toBeInTheDocument();
+    expect(document.getElementById("solve-pane-steps")).toBeNull();
+    expect(screen.getByRole("combobox", { name: "辅导方式" })).toHaveTextContent("分步引导");
+    fireEvent.change(input, { target: { value: "解一元二次方程。" } });
+    fireEvent.click(screen.getByLabelText("使用课程知识库辅助解题"));
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    expect(testState.callTutor).toHaveBeenCalledWith(expect.objectContaining({ ragEnabled: false }), expect.anything());
+    expect(screen.getByRole("heading", { name: "正在生成解析…" })).toBeInTheDocument();
+    expect(screen.getByLabelText("答疑区域切换")).toBeInTheDocument();
+    await act(async () => pending.resolve(examples[0]));
+    expect(screen.getByRole("heading", { name: "解析完成" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "题目" }));
+    fireEvent.change(input, { target: { value: "另一道题" } });
+    expect(screen.getByLabelText("数学题目")).toBe(input);
+    expect(input).toHaveValue("另一道题");
+    expect(document.getElementById("solve-pane-steps")).toBeNull();
+    expect(screen.getByLabelText("最近答疑")).toHaveTextContent("解一元二次方程。");
+  });
+
+  it("opens one of the three most recent questions directly and returns focus without changing the draft", async () => {
+    useMathLabStore.setState({ currentSolution: null });
+    for (let i = 1; i <= 4; i++) recordSolveHistory("求函数的极限，第" + i + "题", examples[0], "detailed");
+    render(<SolveWorkspace />);
+    const draft = screen.getByLabelText("数学题目");
+    fireEvent.change(draft, { target: { value: "待提交的新问题" } });
+    const recent = within(screen.getByRole("region", { name: "最近答疑" }));
+    expect(recent.getAllByRole("button")).toHaveLength(3);
+    expect(recent.queryByText(/第1题/)).not.toBeInTheDocument();
+    const selected = recent.getByRole("button", { name: /第3题/ });
+    fireEvent.click(selected);
+    const history = within(await screen.findByRole("dialog", { name: "答疑历史" }));
+    expect(history.getByText(/第3题/)).toBeVisible();
+    expect(history.getByRole("heading", { name: "最终答案" })).toBeVisible();
+    fireEvent.click(history.getByRole("button", { name: "返回列表" }));
+    expect(history.getAllByRole("listitem")).toHaveLength(4);
+    fireEvent.click(history.getByRole("button", { name: "关闭答疑历史" }));
+    await waitFor(() => expect(selected).toHaveFocus());
+    expect(draft).toHaveValue("待提交的新问题");
+    expect(testState.callTutor).not.toHaveBeenCalled();
+  });
+
+  it("reopens saved explanations after a reload without replacing the current draft or calling the tutor", async () => {
+    const original = "求 x² − 4x + 3 的零点。";
+    const draft = "当前草稿：研究分段函数的连续性。";
+    const result = { ...examples[0], explanationMode: "concise" as const };
+    testState.callTutor.mockResolvedValueOnce(result);
+    const page = render(<SolveWorkspace />);
+    fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: original } });
+    fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+    await waitFor(() => expect(screen.getByLabelText("数学题目")).toHaveValue(result.normalizedQuestion));
+    fireEvent.change(screen.getByLabelText("数学题目"), { target: { value: draft } });
+    page.unmount();
+    useMathLabStore.setState({ currentSolution: null });
+    render(<SolveWorkspace />);
+
+    const trigger = screen.getByRole("button", { name: "答疑历史" });
+    fireEvent.click(trigger);
+    const history = within(await screen.findByRole("dialog", { name: "答疑历史" }));
+    expect(history.getAllByRole("listitem")).toHaveLength(1);
+    fireEvent.click(history.getByRole("button", { name: /零点/ }));
+    expect(history.getByRole("heading", { name: "原题" })).toHaveFocus();
+    expect(history.getByText(original)).toBeVisible();
+    expect(history.getByText("简洁答疑")).toBeVisible();
+    expect(history.getByRole("heading", { name: "最终答案" })).toBeVisible();
+    fireEvent.click(history.getByRole("button", { name: "返回列表" }));
+    expect(history.getByRole("button", { name: /零点/ })).toHaveFocus();
+    fireEvent.click(history.getByRole("button", { name: "关闭答疑历史" }));
+    expect(screen.getByLabelText("数学题目")).toHaveValue(draft);
+    expect(testState.callTutor).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows an empty history and can open older practice-backed questions without a saved answer", async () => {
+    const original = "请给出格拉姆—施密特正交化的计算步骤。";
+    render(<SolveWorkspace />);
+    const trigger = screen.getByRole("button", { name: "答疑历史" });
+    fireEvent.click(trigger);
+    expect(await screen.findByText(/暂无答疑记录/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "关闭答疑历史" }));
+    recordPracticeBasis({ ...examples[0], normalizedQuestion: original, subject: "线性代数" });
+    fireEvent.click(trigger);
+    const history = within(await screen.findByRole("dialog", { name: "答疑历史" }));
+    fireEvent.click(history.getByRole("button", { name: /格拉姆/ }));
+    expect(history.getByText(original)).toBeVisible();
+    expect(history.getByText(/当时的解析未保存/)).toBeVisible();
+    expect(history.queryByRole("heading", { name: "最终答案" })).not.toBeInTheDocument();
+    expect(testState.callTutor).not.toHaveBeenCalled();
   });
 
   it("reveals only the first step in guided mode and withholds the final answer", () => {
@@ -407,21 +695,50 @@ describe("SolveWorkspace tutoring flow", () => {
     expect(testState.callTutor).not.toHaveBeenCalled();
   });
 
-  it("shows all steps and the answer in complete mode", () => {
+  it("shows the answer before the graph and steps in complete mode", () => {
     useMathLabStore.setState({
       settings: { ...defaultSettings, learnerProfile: { ...defaultSettings.learnerProfile, tutoringStyle: "complete" } },
     });
     render(<SolveWorkspace />);
-    expect(screen.getByText(`已展开 ${examples[0].steps.length}/${examples[0].steps.length} 步`)).toBeInTheDocument();
-    expect(screen.getByText("最终答案")).toBeInTheDocument();
+    const answer = screen.getByRole("region", { name: "最终答案" });
+    const step = screen.getByRole("article", { name: "第1步：" + examples[0].steps[0].title });
+    expect(answer.compareDocumentPosition(step) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(answer.compareDocumentPosition(screen.getByRole("figure", { name: "本题绘图工作台" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(answer).getByRole("link", { name: "查看推导" })).toHaveAttribute("href", "#solve-derivation");
     expect(screen.queryByText("理解检查")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "生成理解检查" })).not.toBeInTheDocument();
   });
 
-  it("switches between two independent worked solutions without mixing steps or feedback", () => {
+  it("moves focus to the result on mobile after a submission and keeps the question when switching back", async () => {
+    vi.stubGlobal("matchMedia", (media: string) => ({
+      media, matches: media === "(max-width: 1023px)", addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    }));
+    try {
+      testState.callTutor.mockResolvedValueOnce(examples[0]);
+      render(<SolveWorkspace />);
+      const switcher = within(screen.getByRole("group", { name: "答疑区域切换" }));
+      const input = switcher.getByRole("button", { name: "题目" });
+      const result = switcher.getByRole("button", { name: "解析" });
+      const question = screen.getByLabelText("数学题目");
+      expect(input).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(screen.getByRole("button", { name: "开始解析" }));
+      expect(await screen.findByRole("heading", { name: "解析完成" })).toHaveFocus();
+      expect(result).toHaveAttribute("aria-pressed", "true");
+      expect(document.getElementById(result.getAttribute("aria-controls")!)).toBeInTheDocument();
+      fireEvent.click(input);
+      expect(input).toHaveAttribute("aria-pressed", "true");
+      expect(question).toHaveValue(examples[0].normalizedQuestion);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("switches between two independent worked solutions without mixing steps or feedback", async () => {
     useMathLabStore.setState({ settings: { ...defaultSettings, learnerProfile: { ...defaultSettings.learnerProfile, tutoringStyle: "complete" } } });
     const original = examples[0].steps[0];
-    const alternate = exampleMethods(examples[0].id)!.methods[1];
+    const methods = exampleMethods(retiredFixtures[0].id)!;
+    const alternate = methods.methods[1];
+    testState.callTutor.mockResolvedValueOnce(methods);
     render(<SolveWorkspace />);
     const first = screen.getByRole("tab", { name: "解法一" });
     const second = screen.getByRole("tab", { name: "解法二" });
@@ -430,7 +747,7 @@ describe("SolveWorkspace tutoring flow", () => {
 
     fireEvent.mouseDown(second, { button: 0 });
     expect(second).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("heading", { name: alternate.steps[0].title })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: alternate.steps[0].title })).toBeVisible();
     expect(screen.queryByRole("heading", { name: original.title })).not.toBeInTheDocument();
     expect(screen.getAllByRole("region", { name: "专属讲解" })).toHaveLength(1);
     fireEvent.change(screen.getByLabelText(`关于“${alternate.steps[0].title}”的困惑`), { target: { value: "备用解法的疑问" } });
@@ -439,13 +756,13 @@ describe("SolveWorkspace tutoring flow", () => {
     expect(screen.getByLabelText(`关于“${original.title}”的困惑`)).toHaveValue("原解法的疑问");
     fireEvent.mouseDown(second, { button: 0 });
     expect(screen.getByLabelText(`关于“${alternate.steps[0].title}”的困惑`)).toHaveValue("备用解法的疑问");
-    expect(testState.callTutor).not.toHaveBeenCalled();
+    expect(testState.callTutor).toHaveBeenCalledTimes(1);
   });
 
   it("loads the alternate method for a custom solution on demand and can retry a failed request", async () => {
     useMathLabStore.setState({ settings: { ...defaultSettings, learnerProfile: { ...defaultSettings.learnerProfile, tutoringStyle: "complete" } } });
     const original = { ...examples[0], id: "custom-method" };
-    const methods = exampleMethods(examples[0].id)!;
+    const methods = exampleMethods(retiredFixtures[0].id)!;
     testState.params = { handoff: saveSolveHandoff(original) };
     testState.callTutor.mockRejectedValueOnce(new Error("连接中断")).mockResolvedValueOnce(methods);
     render(<SolveWorkspace />);
@@ -495,7 +812,7 @@ describe("SolveWorkspace tutoring flow", () => {
     testState.callTutor.mockResolvedValue({ ...examples[0], id: "generated", normalizedQuestion: "解方程 x+1=0",
       recommendedMode: "concise", explanationMode: "concise", modeReason: "只需移项。", visualization: undefined });
     render(<SolveWorkspace />);
-    await screen.findByText("AI 推荐：简洁 · 只需移项。");
+    await screen.findByText("推荐讲解：简洁 · 只需移项。");
     expect(testState.callTutor).toHaveBeenCalledWith(expect.objectContaining({ mode: "auto" }), expect.objectContaining({ onNotice: expect.any(Function) }));
     expect(screen.getByLabelText("当前答疑方式")).toHaveTextContent("自动匹配");
     expect(screen.queryByText("讲解方式")).not.toBeInTheDocument();
@@ -509,7 +826,7 @@ describe("SolveWorkspace tutoring flow", () => {
       recommendedMode: "concise", explanationMode: "concise", modeReason: "只需移项。", visualization: undefined };
     testState.callTutor.mockResolvedValueOnce(result).mockResolvedValueOnce({ ...result, explanationMode: "detailed" });
     render(<SolveWorkspace />);
-    await screen.findByText("AI 推荐：简洁 · 只需移项。");
+    await screen.findByText("推荐讲解：简洁 · 只需移项。");
     act(() => { window.dispatchEvent(new CustomEvent(TUTOR_MODE_EVENT, { detail: { mode: "detailed" }, cancelable: true })); });
     await waitFor(() => expect(testState.callTutor).toHaveBeenCalledTimes(2));
     expect(testState.callTutor).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "detailed", question: result.normalizedQuestion }), expect.objectContaining({ onNotice: expect.any(Function) }));
@@ -670,7 +987,7 @@ describe("SolveWorkspace tutoring flow", () => {
   });
 
   it("restores revealed steps, active step, notes and visualization parameters", () => {
-    testState.params = { example: examples[1].id };
+    seedAnswer(1);
     const page = render(<SolveWorkspace />);
     fireEvent.click(screen.getByRole("button", { name: "我理解了，继续" }));
     fireEvent.click(screen.getByRole("button", { name: "我理解了，继续" }));
@@ -683,7 +1000,9 @@ describe("SolveWorkspace tutoring flow", () => {
     page.unmount();
     useMathLabStore.setState({ currentSolution: null });
     render(<SolveWorkspace />);
-    expect(screen.getByText(`已展开 4/${examples[1].steps.length} 步`)).toBeInTheDocument();
+    const lastStep = screen.getByRole("article", { name: "第4步：" + examples[1].steps[3].title });
+    const answer = screen.getByRole("region", { name: "最终答案" });
+    expect(lastStep.compareDocumentPosition(answer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByPlaceholderText("写下当时的错误思路或复习提醒（可选）")).toHaveValue("不能弄错零点");
     expect(screen.getByRole("spinbutton", { name: parameter.label + "数值" })).toHaveValue(2);
     expect(readSolveSession()?.activeStep).toBe(saved.activeStep);

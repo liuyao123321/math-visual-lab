@@ -101,7 +101,8 @@ function strongestAutomaticLink(graph: ReturnType<typeof buildCourseGraph>, anch
   return best?.link;
 }
 
-export function expandCourseGraph(direct: readonly EvidenceCard[], scopedCards: readonly EvidenceCard[], query: string) {
+export function expandCourseGraph(direct: readonly EvidenceCard[], scopedCards: readonly EvidenceCard[], query: string,
+  curatedLinks = courseKnowledgeLinks) {
   const directHead = direct.slice(0, 2);
   if (!directHead.some(isCourseGraphCard)) return;
   const anchors = directHead.map((card) => card.id);
@@ -113,7 +114,7 @@ export function expandCourseGraph(direct: readonly EvidenceCard[], scopedCards: 
   for (const anchorId of anchors) {
     const anchor = graph.cards.get(anchorId);
     if (!anchor || !isCuratedGraphCard(anchor.card)) continue;
-    for (const link of courseKnowledgeLinks) {
+    for (const link of curatedLinks) {
       if (link.anchorId !== anchorId || seen.has(link.cardId)) continue;
       const related = graph.cards.get(link.cardId);
       if (!related || !isCuratedGraphCard(related.card)) continue;

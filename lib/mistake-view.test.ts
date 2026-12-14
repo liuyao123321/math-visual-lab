@@ -57,7 +57,7 @@ describe("mistake view pure operations", () => {
   });
   it("keeps text contrast above 4.5:1 on every card palette in both themes", () => {
     const css = readFileSync("components/mistakes-view.css", "utf8");
-    const base = css.match(/\.mistake-card \{ --mistake-ground: (#[\da-f]+); --mistake-ink: (#[\da-f]+); --mistake-secondary: (#[\da-f]+);/i)!;
+    const base = css.match(/\.mistake-subject-entry \{ --mistake-ground: (#[\da-f]+); --mistake-ink: (#[\da-f]+); --mistake-secondary: (#[\da-f]+);/i)!;
     const palettes = [[base[1], base[2], base[3]]];
     for (const variant of ["navy", "plum", "paper"]) {
       const rule = css.match(new RegExp("\\.mistake-card--" + variant + " \\{([^}]+)"))![1];

@@ -12,6 +12,20 @@ beforeEach(() => { localStorage.clear(); setTutorProvider("deepseek"); setApiKey
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); localStorage.clear(); });
 
 describe("tutor client error handling", () => {
+  it("receives step events even when textbook search is off", async () => {
+    const events = [
+      { type: "step", step: examples[0].steps[0] },
+      { type: "result", status: 200, payload: { data: examples[0] } },
+    ];
+    const fetcher = vi.fn().mockResolvedValue(new Response(events.map((event) => JSON.stringify(event)).join("\n"), {
+      headers: { "Content-Type": "application/x-ndjson" },
+    }));
+    vi.stubGlobal("fetch", fetcher);
+    const onSolveProgress = vi.fn();
+    await callTutor({ ...request, ragEnabled: false }, { onSolveProgress });
+    expect(fetcher.mock.calls[0][1].headers).toMatchObject({ Accept: "application/x-ndjson", "X-MathLab-Solve-Progress": "1" });
+    expect(onSolveProgress).toHaveBeenCalledWith(expect.objectContaining({ type: "step" }));
+  });
   it("uses the selected provider's key and keeps DeepSeek-authorized excerpts with DeepSeek", async () => {
     savePersonalBook({ ...personalBook, allowAiUse: true });
     writeTextbookSelection(personalBook.id);

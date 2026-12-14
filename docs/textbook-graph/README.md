@@ -70,3 +70,46 @@
 ```powershell
 node node_modules/vite-node/vite-node.mjs --config vitest.config.ts tools/textbook-ingest/export-graph-audit.ts
 ```
+
+## 关系库与应用接口
+
+教材卡片继续由 `textbook_card` 维护。`textbook_relation` 以「起点 ID、终点 ID、关系类型」唯一标识一条有向边，另存依据类别和审核理由。端点关联已发布卡片，同一关系可跨教材记录。目录、关键词和公式仍来自现有卡片和教材结构。同章、同节、同主题用于发现关联线索。
+
+从项目目录检查并导入已审核的关系，随后可生成 D1 的关系数据脚本。
+
+```powershell
+node tools/textbook-ingest/textbook-relations.mjs check
+node tools/textbook-ingest/textbook-relations.mjs import
+node tools/textbook-ingest/textbook-relations.mjs export .local-server/textbook-relations.sql
+```
+
+默认数据源是本目录的 `relationships.json`，`check` 和 `import` 也接受另一个审计 JSON 路径。入库会验证两端教材卡片与审核状态，在一次事务中写入关系。重跑只更新有变更的行。线上执行导出脚本前，先通过教材导出流程导入全部关系端点，外键会拦截缺少端点的关系。
+
+| API | 用途 |
+|---|---|
+| `GET /api/knowledge/graph?q=梯度&limit=20` | 按卡片标题和关键词查找节点，可加 `textbookId` 限定教材 |
+| `GET /api/knowledge/graph?focus=<卡片ID>&depth=2` | 从指定节点沿入边与出边扩展一层或两层，返回原边方向、类型、依据及节点来源 |
+
+邻域接口最多返回 40 个节点和 80 条边。达到容量时 `truncated` 为 `true`。答疑从当前检索范围内的已核对卡片出发，优先用库内已有答疑关系和已校对关系扩展证据；后端尚未建关系表时沿用既有关系配置。
+
+在数学知识库选择「教材知识图谱」，可按教材和关键词查找节点，也可从推荐起点进入。推荐按已发布关系中的直接邻居数排序，同一邻居只算一次。教材条目的「查看关系」直接打开 `/knowledge/graph?focus=<卡片ID>`。默认画布支持缩放、平移和拖拽节点，可切换关系列表、一跳和两跳，也可按图中已有的关系类型筛选。选择节点可查看出处、概念和已关联的真题，选择连线可查看关系原方向与依据。双击节点或使用详情区的「展开关联」会向当前画布补充关系。收缩分支后，起点邻域和其他分支仍共同连接的节点会保留。「设为中心」会更新 URL 和探索路径。验证时可从 `db-book-engineering-analysis-2:ch6-jacobian-2d` 跟随「用到」关系，到达《线性代数与几何》的 `db-book-linear-algebra-geometry:det-low-order`。
+
+## 真题关联
+
+[考点映射](../../data/practice/textbook-question-links.json) 使用原有试卷编号和题目编号记录已核对的对应关系。题目来自结构化试卷或有原卷 PDF 哈希与页码的补录，求解入口使用原题题干。概念页展示该概念的全部映射。图谱详情展示明确指向当前卡片的题，也会在「定义」「教材讲解」卡片中展示未限定卡片的概念题。两种查询使用同一份映射，适用于现有 SQLite 和 D1 数据，无需额外导入。
+
+## 跨教材概念对齐
+
+[概念清单](concepts.json)首批收录 20 个概念、71 条名称及别名索引、55 条教材卡片映射和 9 条有向概念关系。以 `textbook_concept.id` 作为稳定编号，概念可连接多本教材，教材卡片也可关联多个概念。映射记录条目在概念下的角色（定义、教材讲解、应用、例题）及核对理由。教材的表述、公式、条件和出处均从原卡片读取。
+
+核对后用 `check` 和 `import` 写入本地库，可再用 `export` 生成 D1 迁移 SQL。导入按清单同步所列概念的别名、卡片映射和出边，保留稳定编号以及清单之外的概念。迁移前需先在目标库导入对应的教材卡片。
+
+```powershell
+node tools/textbook-ingest/textbook-concepts.mjs check
+node tools/textbook-ingest/textbook-concepts.mjs import
+node tools/textbook-ingest/textbook-concepts.mjs export .local-server/textbook-concepts.sql
+```
+
+- `/knowledge/concepts?q=柯西收敛原理` 可对照同名术语的适用范围。别名规范化后用于查找，同名术语可以指向多个编号，精确匹配时保留所有义项。
+- `/knowledge/concepts?id=matrix-product` 展示四本教材的定义或应用，保留各条公式、条件和原条目跳转。
+- `/api/knowledge/concepts?q=雅可比` 查询概念，`/api/knowledge/concepts?id=jacobian-determinant` 查询表述和有向关系。卡片图谱的节点通过可选的 `concepts` 字段返回概念链接。

@@ -1,9 +1,10 @@
 import corpusData from "@/data/knowledge/derivatives.json";
 import paperData from "@/data/practice/papers.json";
 import { importedPracticeSchema, type ImportedPractice } from "./imported-practice";
+import { isRetiredPracticeDemo } from "./practice-example";
 import type { PersonalBook } from "./personal-library";
 import { practicePdfUrl, type PracticeArchive } from "./practice-archive";
-import { originalQuestionOrder, originalQuestionTitle, pdfPracticeTranscriptions, type PdfPracticeQuestion } from "./pdf-practice-questions";
+import { originalQuestionOrder, originalQuestionTitle, pdfPracticeTranscriptions, type PdfPracticeQuestion, type PracticeTranscription } from "./pdf-practice-questions";
 import { createBm25 } from "./rag/bm25";
 import { corpusSchema, type EvidenceCard } from "./rag/schema";
 import { textbookCoverUrl } from "./server-textbooks";
@@ -31,6 +32,8 @@ export type LibraryDocument = {
   publishedCount?: number;
   coverUrl?: string;
   archive?: PracticeArchive;
+  sourceUrl?: string;
+  sourceNote?: string;
 };
 
 export function textbookDocuments(books: PersonalBook[], catalogCoverIds?: string[]): LibraryDocument[] {
@@ -64,15 +67,15 @@ function paperQuestionTitle(question: ImportedPractice["paper"]["questions"][num
     : number;
 }
 
-function paperNodes(entry: ImportedPractice, personal: boolean, archive?: PracticeArchive): ExamNode[] {
-  const original = entry.paper.questions;
-  const extras = personal ? undefined : pdfPracticeTranscriptions.get(entry.id);
+function paperNodes(entry: ImportedPractice | undefined, extras?: PracticeTranscription, archive?: PracticeArchive): ExamNode[] {
+  const original = entry?.paper.questions ?? [];
+  const source = entry?.source ?? "BYR Docs";
   const nodes = original.map((question, index) => ({
     order: originalQuestionOrder(question.original?.number),
     node: {
       kind: "question" as const, id: question.id, title: paperQuestionTitle(question, index),
       group: extras ? question.original?.format ?? question.questionType : question.questionType,
-      question, source: entry.source,
+      question, source,
     },
   }));
   if (!extras) return nodes.map(({ node }) => node);
@@ -83,8 +86,8 @@ function paperNodes(entry: ImportedPractice, personal: boolean, archive?: Practi
     order: originalQuestionOrder(question.number),
     node: {
       kind: "pdf-question" as const, id: `pdf-question:${question.number}`, title: originalQuestionTitle(question.number),
-      group: question.format, question, source: entry.source,
-      pdfUrl: file && question.pages.every((page) => page <= file.pageCount)
+      group: question.format, question, source,
+      pdfUrl: file && question.pages?.every((page) => page <= file.pageCount)
         ? practicePdfUrl(file.id) + `#page=${question.pages[0]}`
         : undefined,
     },
@@ -94,17 +97,32 @@ function paperNodes(entry: ImportedPractice, personal: boolean, archive?: Practi
 
 export function paperDocuments(papers: ImportedPractice[], archives: PracticeArchive[] = []): LibraryDocument[] {
   const byId = new Map(archives.map((archive) => [archive.id, archive]));
-  const documents: LibraryDocument[] = [...builtInPapers, ...papers].map((entry, index) => {
+  const visiblePersonalPapers = papers.filter(({ source, paper }) => !isRetiredPracticeDemo({ origin: "imported", source, paper }));
+  const documents: LibraryDocument[] = [...builtInPapers, ...visiblePersonalPapers].map((entry, index) => {
     const { id, source, paper } = entry;
     const personal = index >= builtInPapers.length;
     const archive = personal ? undefined : byId.get(id);
+    const transcription = personal ? undefined : pdfPracticeTranscriptions.get(id);
     return {
       id, title: paper.title, description: source, personal, archive,
+      sourceUrl: transcription?.source?.url,
+      sourceNote: transcription?.source?.note,
       subject: [...new Set(paper.questions.map((question) => question.subject))].join(" · "),
-      nodes: paperNodes(entry, personal, archive),
+      nodes: paperNodes(entry, transcription, archive),
     };
   });
-  const structuredIds = new Set(builtInPapers.map(({ id }) => id));
+  const structuredIds = new Set(documents.map(({ id }) => id));
+  for (const transcription of pdfPracticeTranscriptions.values()) {
+    const { paperId, source } = transcription;
+    if (structuredIds.has(paperId) || !source) continue;
+    const archive = byId.get(paperId);
+    documents.push({
+      id: paperId, title: source.title, subject: source.subject, description: "BYR Docs",
+      sourceUrl: source.url, sourceNote: source.note, personal: false, archive,
+      nodes: paperNodes(undefined, transcription, archive),
+    });
+    structuredIds.add(paperId);
+  }
   return [...documents, ...archives.filter(({ id }) => !structuredIds.has(id)).map((archive) => ({
     id: `pdf:${archive.id}`, title: archive.title, subject: archive.subject, description: "原卷 PDF 档案", personal: false,
     archive, nodes: [],
@@ -112,6 +130,7 @@ export function paperDocuments(papers: ImportedPractice[], archives: PracticeArc
 }
 
 export function searchPaperQuestions(query: string, documents: LibraryDocument[]) {
+  const start = performance.now();
   const nodes = documents.flatMap((document) => document.nodes.flatMap((node) => node.kind === "question" || node.kind === "pdf-question"
     ? [{ id: JSON.stringify([document.id, node.id]), document, node }]
     : []));
@@ -121,7 +140,14 @@ export function searchPaperQuestions(query: string, documents: LibraryDocument[]
         : node.question.original?.stem ?? node.question.question].join("\n"),
   })));
   const byId = new Map(nodes.map((item) => [item.id, item]));
-  return rank(query, 6).map(({ id }) => byId.get(id)!);
+  const hits = rank(query, nodes.length);
+  return {
+    matches: hits.slice(0, 6).map(({ id, score }) => ({ ...byId.get(id)!, score })),
+    paperCount: new Set(nodes.map(({ document }) => document.id)).size,
+    questionCount: nodes.length,
+    keywordHits: hits.length,
+    elapsedMs: Math.round(performance.now() - start),
+  };
 }
 
 export function readPersonalPapers(): { papers: ImportedPractice[]; error: string } {
@@ -151,7 +177,7 @@ export function importPersonalPapers(raw: unknown) {
     throw new Error(issue ? `试卷格式有误（${issue.path.join(".")}）：${issue.message}` : "文件没有包含任何试卷。");
   }
   return updatePapers((papers) => {
-    const ids = new Set([...builtInPapers, ...papers].map((paper) => paper.id));
+    const ids = new Set([...builtInPapers, ...papers].map((paper) => paper.id).concat([...pdfPracticeTranscriptions.keys()]));
     if (result.data.some((paper) => ids.has(paper.id))) throw new Error("试卷编号已存在，请为新试卷使用唯一 ID。");
     return [...papers, ...result.data];
   });

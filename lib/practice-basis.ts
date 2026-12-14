@@ -14,7 +14,7 @@ function historyItems(value: unknown): PracticeHistoryItem[] {
   });
 }
 
-function storedHistory() {
+export function readRecordedPracticeHistory() {
   try { return historyItems(JSON.parse(localStorage.getItem(historyKey) ?? "null")); }
   catch { return []; }
 }
@@ -34,12 +34,12 @@ export function recordPracticeBasis(solution: PracticeBasis & { status: string; 
   const result = practiceHistoryItemSchema.safeParse({ ...solution, question: solution.normalizedQuestion });
   if (!result.success) return;
   try {
-    localStorage.setItem(historyKey, JSON.stringify(withoutDuplicates([result.data, ...storedHistory()]).slice(0, historyLimit)));
+    localStorage.setItem(historyKey, JSON.stringify(withoutDuplicates([result.data, ...readRecordedPracticeHistory()]).slice(0, historyLimit)));
   } catch { /* The current tab can still use the solve snapshot. */ }
 }
 
 export function readPracticeHistory(savedQuestions: readonly unknown[] = []): PracticeHistoryItem[] {
-  const history = storedHistory();
+  const history = readRecordedPracticeHistory();
   const snapshot = readSolveSession();
   const current = snapshot?.resultReady && snapshot.solution?.status === "solved"
     ? { ...snapshot.solution, question: snapshot.solution.normalizedQuestion }

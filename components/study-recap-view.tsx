@@ -9,7 +9,7 @@ import { localDay } from "@/lib/learning";
 import { useLearningStore } from "@/lib/learning-store";
 import { mistakeSolveHref } from "@/lib/solve-links";
 import { useMathLabStore } from "@/lib/store";
-import { buildStudyRecap, recapDemo, recapDemoDate, recentRecapRange, validRecapRange, type RecapRange, type StudyRecap } from "@/lib/study-recap";
+import { buildStudyRecap, recentRecapRange, validRecapRange, type RecapRange, type StudyRecap } from "@/lib/study-recap";
 import { downloadStudyRecapImage } from "@/lib/study-recap-image";
 import { StudyActivityChart } from "./study-activity-chart";
 import "./study-recap.css";
@@ -57,18 +57,17 @@ export function StudyRecapEntry() {
     <div><h2>学习回顾</h2><p>选一段时间，回看做过的题和留下的学习记录。</p></div>
     <div className="study-recap-entry-actions">
       <Button asChild><a href="/report?recap=mine">打开我的回顾 <ArrowUpRight aria-hidden="true" /></a></Button>
-      <Button variant="outline" asChild><a href="/report?recap=demo">看示例</a></Button>
     </div>
   </section>;
 }
 
-function Keepsake({ data, demo }: { data: StudyRecap; demo: boolean }) {
+function Keepsake({ data }: { data: StudyRecap }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   async function save() {
     setBusy(true);
     setStatus("");
-    try { await downloadStudyRecapImage(data, demo); setStatus("已生成学习回顾图片"); }
+    try { await downloadStudyRecapImage(data); setStatus("已生成学习回顾图片"); }
     catch { setStatus("图片生成失败，请再试一次。"); }
     finally { setBusy(false); }
   }
@@ -77,13 +76,13 @@ function Keepsake({ data, demo }: { data: StudyRecap; demo: boolean }) {
       <Button onClick={save} disabled={busy}><ArrowDownToLine aria-hidden="true" />{busy ? "正在生成" : "保存回顾卡片"}</Button>
       <p className="study-recap-save-status" role="status">{status}</p>
     </div>
-    <div className="study-recap-keepsake"><span>{demo ? "示例回顾" : "学习回顾"}</span><strong>{shortDate(data.range.start)} – {shortDate(data.range.end)}</strong>
+    <div className="study-recap-keepsake"><span>学习回顾</span><strong>{shortDate(data.range.start)} – {shortDate(data.range.end)}</strong>
       <dl><div><dt>活动日</dt><dd>{data.days.length}</dd></div><div><dt>收藏或回看的题</dt><dd>{data.related}</dd></div><div><dt>其中当前已掌握</dt><dd>{data.mastered}</dd></div></dl>
     </div>
   </>;
 }
 
-function SceneContent({ scene, data, demo, next }: { scene: Scene; data: StudyRecap; demo: boolean; next: () => void }): ReactNode {
+function SceneContent({ scene, data, next }: { scene: Scene; data: StudyRecap; next: () => void }): ReactNode {
   if (scene === "cover") return <>
     <div className="study-recap-copy study-recap-cover-copy">
       <h1 data-focus tabIndex={-1} className="max-w-5xl">学习回顾<span className="study-recap-title-period">。</span></h1>
@@ -118,21 +117,20 @@ function SceneContent({ scene, data, demo, next }: { scene: Scene; data: StudyRe
         {item.errorReason.trim() && <blockquote>{item.errorReason}</blockquote>}
       </div>
       <div className="study-recap-problem"><BookOpen aria-hidden="true" /><h3>那时收藏的原题</h3><p><MathText value={item.question} /></p>
-        {!demo && <a href={mistakeSolveHref(item.id, true)}>回看原题 <ArrowUpRight aria-hidden="true" size={16} /></a>}
+        <a href={mistakeSolveHref(item.id, true)}>回看原题 <ArrowUpRight aria-hidden="true" size={16} /></a>
       </div>
     </>;
   }
 
-  return <Keepsake data={data} demo={demo} />;
+  return <Keepsake data={data} />;
 }
 
-export function StudyRecapView({ demo }: { demo: boolean }) {
+export function StudyRecapView() {
   const mistakes = useMathLabStore((state) => state.mistakes);
   const hydrated = useMathLabStore((state) => state.hydrated);
   const learning = useLearningStore((state) => state.data);
   const learningReady = useLearningStore((state) => state.hydrated);
-  const [localToday, setToday] = useState("");
-  const today = demo ? recapDemoDate : localToday;
+  const [today, setToday] = useState("");
   const [period, setPeriod] = useState<Period>({ days: 30 });
   const [editingRange, setEditingRange] = useState(false);
   const [rangeError, setRangeError] = useState("");
@@ -141,10 +139,10 @@ export function StudyRecapView({ demo }: { demo: boolean }) {
   const focusOnChange = useRef(false);
   useEffect(() => setToday(localDay()), []);
 
-  const records = useMemo(() => demo ? recapDemo : { mistakes, activityDays: learning.activityDays, sessions: learning.sessions }, [demo, mistakes, learning]);
+  const records = useMemo(() => ({ mistakes, activityDays: learning.activityDays, sessions: learning.sessions }), [mistakes, learning]);
   const range = useMemo(() => "range" in period ? period.range : today ? recentRecapRange(today, period.days) : null, [period, today]);
   const data = useMemo(() => range ? buildStudyRecap(records, range) : null, [records, range]);
-  const ready = demo || (!!today && hydrated && learningReady);
+  const ready = !!today && hydrated && learningReady;
   const scenes: Scene[] = ["cover", "calendar", ...(data?.topics.length ? ["topics" as const] : []), ...(data?.memory ? ["memory" as const] : []), "keepsake"];
   const active = Math.max(0, scenes.indexOf(selectedScene));
   const scene = scenes[active];
@@ -180,7 +178,6 @@ export function StudyRecapView({ demo }: { demo: boolean }) {
   return <main className="study-recap mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8">
     <div className="study-recap-top">
       <a href="/report"><ArrowLeft size={16} aria-hidden="true" />学习报告</a>
-      {demo && <span>示例数据</span>}
     </div>
     {ready && range && <div className="study-recap-period">
       <div className="study-recap-range" role="group" aria-label="选择回顾时段">
@@ -204,13 +201,13 @@ export function StudyRecapView({ demo }: { demo: boolean }) {
       </form>}
     </div>}
     {!ready || !data ? <section className="study-recap-empty" role="status">正在读取学习记录…</section> : !data.days.length ? (
-      <section className="study-recap-empty"><h1>学习回顾</h1><p>这段时间还没有学习记录。</p><div><Button asChild><a href="/solve">开始答疑</a></Button>{!demo && <Button asChild variant="outline"><a href="/report?recap=demo">看示例回顾</a></Button>}</div></section>
+      <section className="study-recap-empty"><h1>学习回顾</h1><p>这段时间还没有学习记录。</p><div><Button asChild><a href="/solve">开始答疑</a></Button></div></section>
     ) : <>
       <section ref={sceneRoot} className={`study-recap-scene study-recap-scene-${scene}`} key={`${data.range.start}-${data.range.end}-${scene}`} aria-label={sceneLabels[scene]} onKeyDown={(event) => {
         if (event.target !== event.currentTarget && (event.target as HTMLElement).matches("button, a, summary, select, input")) return;
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); go(active + (event.key === "ArrowLeft" ? -1 : 1)); }
       }}>
-        <SceneContent scene={scene} data={data} demo={demo} next={() => go(active + 1)} />
+        <SceneContent scene={scene} data={data} next={() => go(active + 1)} />
       </section>
       <nav className="study-recap-navigation" aria-label="回顾章节">
         <button type="button" aria-label="上一页" disabled={active === 0} onClick={() => go(active - 1)}><ArrowLeft size={19} aria-hidden="true" /></button>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const pagePaths = ["/", "/solve", "/knowledge", "/mistakes", "/report", "/practice", "/settings", "/feedback"] as const;
+export const pagePaths = ["/", "/solve", "/knowledge", "/knowledge/graph", "/knowledge/concepts", "/mistakes", "/report", "/practice", "/settings", "/feedback"] as const;
 export const feedbackCategories = { bug: "功能异常", answer: "解题或图像有误", suggestion: "功能建议", other: "其他问题" } as const;
 export const feedbackStatuses = { new: "待处理", in_progress: "处理中", resolved: "已解决", closed: "已关闭" } as const;
 export const eventSchema = z.object({ id: z.string().uuid(), kind: z.enum(["page_view", "mistake_saved", "practice_submitted"]), path: z.enum(pagePaths) }).strict();

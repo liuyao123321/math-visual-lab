@@ -2,7 +2,8 @@ import { z } from "zod";
 import papers from "@/data/practice/papers.json";
 import options from "@/data/practice/simulation-options.json";
 import { mathFormattingError, normalizeLatex } from "./formula";
-import { importedPracticeSchema } from "./imported-practice";
+import { importedMultipleChoicePracticeSchema, importedPracticeSchema } from "./imported-practice";
+import { pdfPracticeTranscriptions } from "./pdf-practice-questions";
 import { practiceChoicesSchema, practiceOptionIds } from "./practice-schema";
 
 const option = z.string().trim().min(1).max(240);
@@ -21,7 +22,7 @@ function correctPosition(paperId: string, questionId: string) {
   return (hash >>> 0) % practiceOptionIds.length;
 }
 
-export const simulationPracticeBank = importedPracticeSchema.parse(papers).map((entry) => ({
+const builtInBank = importedPracticeSchema.parse(papers).map((entry) => ({
   ...entry,
   paper: {
     ...entry.paper,
@@ -46,3 +47,54 @@ export const simulationPracticeBank = importedPracticeSchema.parse(papers).map((
     }),
   },
 }));
+
+const builtInPaperIds = new Set(builtInBank.map(({ id }) => id));
+
+const transcriptionMcqEntries = [...pdfPracticeTranscriptions.values()].flatMap(({ paperId, source, questions }) => {
+  if (!source || builtInPaperIds.has(paperId)) return [];
+  const items = questions.flatMap((question) => {
+    if (question.format !== "选择题" || !question.options || !question.correctOption) return [];
+    if (question.stem.length > 1000) return [];
+    const choices = practiceChoicesSchema.safeParse({ options: question.options, correct: question.correctOption });
+    if (!choices.success) return [];
+    const correctText = choices.data.options[practiceOptionIds.indexOf(choices.data.correct)];
+    const answerLatex = !mathFormattingError(correctText, true) ? correctText : `\\text{选项 ${choices.data.correct}}`;
+    const rawHint = question.answer?.trim();
+    const hint = rawHint && rawHint.length <= 500 && !mathFormattingError(rawHint)
+      ? rawHint
+      : `请结合「${question.topics.join("、")}」相关定义与性质逐项辨析。`;
+    return [{
+      id: `q${question.number}`,
+      subject: source.subject,
+      questionType: "选择题",
+      question: question.stem,
+      hint,
+      answerLatex,
+      topics: question.topics.slice(0, 8),
+      difficulty: "中等" as const,
+      expectedConcepts: question.topics.slice(0, 6),
+      ...(question.pages?.length ? { sourcePages: question.pages } : {}),
+      original: {
+        format: "选择题" as const,
+        number: question.number,
+        stem: question.stem,
+        ...(question.points ? { points: question.points } : {}),
+      },
+      choices: choices.data,
+    }];
+  });
+  if (!items.length) return [];
+  return [{
+    id: paperId,
+    source: `${source.title} · BYR Docs`.slice(0, 200),
+    paper: {
+      title: source.title.slice(0, 100),
+      rationale: source.note ?? "来自 BYR Docs 历年真题已核对单选题。",
+      questions: items,
+    },
+  }];
+});
+
+importedMultipleChoicePracticeSchema.parse(transcriptionMcqEntries);
+
+export const simulationPracticeBank = [...builtInBank, ...transcriptionMcqEntries];

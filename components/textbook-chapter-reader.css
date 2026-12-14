@@ -27,7 +27,7 @@
 
 .chapter-layout {
   display: grid;
-  grid-template-columns: minmax(10rem, .85fr) minmax(0, 2.85fr) minmax(10rem, 1fr);
+  grid-template-columns: minmax(10rem, .85fr) minmax(0, 2.75fr) minmax(14rem, 1.18fr);
   grid-template-areas: "contents reading index";
   align-items: start;
   gap: clamp(1.35rem, 3vw, 3rem);
@@ -118,6 +118,8 @@
 .chapter-relations li > span { flex-shrink: 0; }
 .chapter-relation-rationale { padding-bottom: .3rem; line-height: 1.6; }
 .chapter-relations button, .chapter-action-link { color: var(--chapter-accent); text-decoration: underline; text-underline-offset: .2rem; text-align: left; cursor: pointer; overflow-wrap: anywhere; min-height: 1.6rem; }
+.chapter-graph-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; color: var(--chapter-accent); }
+.chapter-graph-link:hover, .chapter-graph-link:focus-visible { text-decoration: underline; text-underline-offset: .2em; }
 .chapter-action-link { display: inline-flex; align-items: center; gap: .35rem; margin-top: .5rem; font-weight: 600; font-size: .88rem; }
 .chapter-section-footer { margin-top: 1.25rem; }
 
@@ -127,6 +129,22 @@
 .chapter-index-items { display: grid; gap: .12rem; padding-block: .45rem; }
 .chapter-index-items button { display: flex; gap: .45rem; align-items: baseline; justify-content: space-between; min-height: 2.3rem; border-radius: .4rem; padding: .35rem .4rem; text-align: left; font-size: .82rem; line-height: 1.52; cursor: pointer; overflow-wrap: anywhere; }
 .chapter-index-items svg { flex-shrink: 0; }
+.chapter-index-items { grid-template-columns: minmax(0, 1fr); }
+.formula-group { min-width: 0; border-bottom: 1px solid var(--border); }
+.formula-group summary {
+  display: flex; gap: .4rem; align-items: center; min-height: 2.8rem; padding: .5rem .25rem;
+  font-size: .88rem; line-height: 1.6; font-weight: 600; cursor: pointer; overflow-wrap: anywhere;
+}
+.formula-group summary::-webkit-details-marker { display: none; }
+.formula-group:not([open]) summary svg { transform: rotate(-90deg); }
+.formula-group[open] summary { color: var(--chapter-accent); }
+.formula-group summary small { color: var(--muted-foreground); margin-left: auto; font-weight: 400; font-size: .78rem; }
+.formula-group h4 { padding: .6rem .4rem .15rem; font-size: .8rem; line-height: 1.5; color: var(--muted-foreground); }
+.chapter-index-items .formula-group button { width: 100%; min-width: 0; align-items: center; padding-block: .45rem; }
+.formula-group button > .math-formula { display: block; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: .22rem 0; }
+.formula-group button .math-formula::-webkit-scrollbar { display: none; }
+.formula-group button > svg { color: var(--muted-foreground); }
+.formula-group > div:last-child { padding-bottom: .5rem; }
 .chapter-reader :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .chapter-mobile-toggle { display: none; }
 

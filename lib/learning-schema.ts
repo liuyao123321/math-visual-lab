@@ -11,7 +11,7 @@ export const paperAttemptSchema = z.object({
 });
 export const paperSessionSchema = z.object({
   id: z.string(), createdAt: z.string(), origin: z.enum(["ai", "offline", "imported"]), source: z.string().min(1).max(200).optional(),
-  paper: z.object({ ...practicePaperShape, questions: z.array(practicePaperQuestionSchema).min(1).max(8) })
+  paper: z.object({ ...practicePaperShape, questions: z.array(practicePaperQuestionSchema).min(1).max(15) })
     .refine(hasUniqueQuestionIds, { path: ["questions"], message: "题目 ID 不能重复" }),
   ...paperAttemptSchema.shape,
 }).refine(({ origin, paper }) => origin === "imported" || paper.questions.length >= 3, { path: ["paper", "questions"] });

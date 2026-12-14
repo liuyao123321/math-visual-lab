@@ -1,0 +1,95 @@
+.study-report {
+  --report-ink: #315b4c;
+  --report-wash: color-mix(in srgb, var(--report-ink) 6%, var(--background));
+  --report-gap: clamp(2rem, 4.5vw, 4.5rem);
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding: 2.5rem 2rem 4rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dark .study-report { --report-ink: #b6d6c6; }
+.study-report a { color: var(--report-ink); text-underline-offset: .25em; }
+.study-report a:hover { text-decoration: underline; }
+.study-report a:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.study-report h1 { font-size: 2.25rem; font-weight: 600; }
+.study-report h2 { font-size: 1.25rem; font-weight: 600; }
+.report-heading, .report-heading > div, .report-rate, .report-actions, .report-mastery dl div,
+.study-report a:not(.report-question a), .report-focus { display: flex; align-items: center; }
+.report-heading, .report-rate, .report-mastery dl div { justify-content: space-between; }
+.report-heading { flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: 1.5rem; }
+.report-heading > div, .report-actions { gap: 1.5rem; flex-wrap: wrap; font-size: .9rem; }
+.study-report a:not(.report-question a) { min-height: 44px; gap: .4rem; }
+.report-spread, .report-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: var(--report-gap);
+  padding: 2rem;
+}
+.report-spread { align-items: center; background: var(--report-wash); border-radius: 1rem; }
+.report-spread[data-empty=true] { min-height: 18rem; }
+.report-book { width: min(15rem, 95%); color: var(--report-ink); justify-self: center; }
+.report-focus { gap: 1rem; color: var(--report-ink); font-size: .9rem; font-weight: 600; margin-bottom: .5rem; }
+.report-focus span { font-size: .84rem; font-weight: 400; color: var(--muted-foreground); }
+.report-lead h2 { font-size: clamp(1.5rem, 2.3vw, 2rem); line-height: 1.45; }
+.report-question, .report-copy { margin: .8rem 0 1.45rem; line-height: 1.85; max-width: 30em; }
+.report-copy { color: var(--muted-foreground); }
+.report-question { max-height: 8rem; overflow: auto; scrollbar-width: thin; }
+.report-question a { display: block; color: inherit; white-space: pre-wrap; }
+.report-question a:focus-visible { outline-offset: -2px; }
+.report-actions .report-primary {
+  background: var(--primary); color: var(--primary-foreground);
+  padding-inline: 1.15rem; border-radius: .6rem; font-weight: 550;
+}
+.report-actions .report-primary:hover { text-decoration: none; background: var(--report-ink); }
+.report-week { border-left: 1px solid var(--border); padding-left: calc(var(--report-gap) * .64); }
+.report-week > p:first-of-type { margin-block: .5rem 1rem; }
+.report-week strong, .report-rate strong { font: 500 2.15rem/1.2 var(--font-editorial); }
+.report-note, .report-week p span { font-size: .83rem; line-height: 1.7; color: var(--muted-foreground); }
+.report-week p span { margin-left: 1rem; }
+.report-week ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-bottom: 1rem; }
+.report-week li { display: grid; justify-items: center; gap: .45rem; font-size: .76rem; }
+.report-week li > span { display: grid; place-items: center; width: 1.65rem; height: 1.65rem; border-radius: 50%; border: 1px solid var(--input); }
+.report-week li > span[data-active=true] { border: none; background: var(--report-ink); color: var(--background); }
+.report-details { padding-block: 2.25rem 1.5rem; }
+.report-topics .report-note { margin-block: .5rem .75rem; }
+.report-topics li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1.25rem; min-height: 3.25rem; font-size: .9rem; }
+.report-topics li > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); align-items: center; gap: 1rem; padding-block: .45rem; }
+.report-topics li > span { color: var(--muted-foreground); }
+.report-topics li > a { font-size: .85rem; }
+.report-bar { display: block; height: .45rem; background: var(--secondary); border-radius: 1rem; }
+.report-bar i { display: block; height: 100%; border-radius: inherit; background: var(--report-ink); }
+.report-mastery:not(:only-child) { padding-left: calc(var(--report-gap) * .64); }
+.report-mastery:only-child { grid-column: 1/-1; }
+.report-rate { margin-block: 1rem .75rem; font-size: .875rem; }
+.report-mastery dl { margin-top: 1rem; font-size: .9rem; }
+.report-mastery dl div { padding-block: .42rem; }
+.report-mastery dt { color: var(--muted-foreground); }
+.study-report footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: .65rem; font-size: .9rem; }
+@media (max-width: 950px) {
+  .study-report { --report-gap: 1.5rem; padding-inline: 1.25rem; }
+  .report-spread, .report-details { padding-inline: 1.25rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .report-topics li > div { grid-template-columns: 1fr; gap: .4rem; }
+}
+@media (max-width: 719px) {
+  .study-report { padding: 1.5rem 1rem 2rem; }
+  .study-report h1 { font-size: 1.55rem; }
+  .study-report h2 { font-size: 1.125rem; }
+  .report-lead h2 { font-size: 1.45rem; }
+  .report-heading { margin-bottom: 1rem; }
+  .report-heading > div { gap: .85rem; font-size: .82rem; }
+  .report-spread, .report-details { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .report-spread { background: none; }
+  .report-spread[data-empty=true] { gap: .5rem; padding-block: 1.5rem; background: var(--report-wash); }
+  .report-book { grid-row: 1; width: 9rem; }
+  .report-lead { background: var(--report-wash); padding: 1.25rem; border-radius: .85rem; }
+  .report-spread[data-empty=true] .report-lead { background: none; }
+  .report-actions { gap: .25rem 1rem; }
+  .report-week { padding-left: 0; border: 0; }
+  .report-week strong, .report-rate strong { font-size: 1.75rem; }
+  .report-details { padding-block: 1.5rem; }
+  .report-details > section { padding-top: 1.4rem; border-top: 1px solid var(--border); }
+  .report-mastery:not(:only-child) { padding-left: 0; }
+  .report-topics li { gap: .85rem; }
+  .report-week li { font-size: .71rem; }
+}

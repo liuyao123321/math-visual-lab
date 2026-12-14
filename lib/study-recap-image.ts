@@ -1,6 +1,6 @@
 import type { StudyRecap } from "./study-recap";
 
-export async function downloadStudyRecapImage(data: StudyRecap, demo: boolean) {
+export async function downloadStudyRecapImage(data: StudyRecap) {
   await document.fonts?.ready;
   const canvas = document.createElement("canvas");
   canvas.width = 900;
@@ -14,7 +14,7 @@ export async function downloadStudyRecapImage(data: StudyRecap, demo: boolean) {
   ctx.strokeRect(46, 46, 808, 1033);
   ctx.fillStyle = "#bed1bf";
   ctx.font = '24px "Microsoft YaHei", sans-serif';
-  ctx.fillText(demo ? "知数实验室 · 示例回顾" : "知数实验室", 86, 119);
+  ctx.fillText("知数实验室", 86, 119);
   ctx.fillStyle = "#f7f0dc";
   ctx.font = '96px "Songti SC", "SimSun", serif';
   ctx.fillText("学习回顾", 84, 308);
@@ -42,13 +42,13 @@ export async function downloadStudyRecapImage(data: StudyRecap, demo: boolean) {
   });
   ctx.fillStyle = "#bed1bf";
   ctx.font = '22px "Microsoft YaHei", sans-serif';
-  ctx.fillText(demo ? "示例数据" : "根据本浏览器当前保留的记录生成", 86, 1005);
+  ctx.fillText("根据本浏览器当前保留的记录生成", 86, 1005);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("无法生成图片");
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${data.range.start}_${data.range.end}-学习回顾${demo ? "-示例" : ""}.png`;
+  link.download = `${data.range.start}_${data.range.end}-学习回顾.png`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

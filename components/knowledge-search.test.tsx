@@ -5,9 +5,11 @@ import { readTextbookSelection, writeTextbookSelection } from "@/lib/textbooks";
 import type { EvidenceCard, RagSnapshot } from "@/lib/rag/schema";
 import { readPersonalLibrary, savePersonalBook } from "@/lib/personal-library";
 import { personalBookFixture as personalBook } from "@/testdata/personal-library";
-import { testTextbook, testTextbookCard } from "@/testdata/textbook";
+import { graphCards, graphQuestion, testTextbook, testTextbookCard } from "@/testdata/textbook";
+import demoPaper from "@/testdata/practice-demo.json";
 import samplePapers from "@/data/practice/papers.json";
-import { importPersonalPapers, readPersonalPapers } from "@/lib/knowledge-library";
+import { importPersonalPapers, paperDocuments, readPersonalPapers } from "@/lib/knowledge-library";
+import { LibraryGraph } from "./knowledge-library-browser";
 import type { PracticeArchive } from "@/lib/practice-archive";
 import { pdfPracticeTranscriptions } from "@/lib/pdf-practice-questions";
 import { previewTextbookId } from "@/lib/textbook-reading";
@@ -20,19 +22,68 @@ function renderSearch() {
   fireEvent.click(screen.getByRole("button", { name: "检索" }));
 }
 describe("math knowledge library", () => {
+  it("moves through the original paper once per question and keeps selection across views", () => {
+    const title = samplePapers.find(({ id }) => id === "bupt-engineering-analysis-2025-spring-midterm-a")!.paper.title;
+    render(<KnowledgeSearch />);
+    fireEvent.click(screen.getByRole("button", { name: "查看试卷" }));
+    fireEvent.click(screen.getByRole("button", { name: (name) => name.includes(title) }));
+    const view = within(screen.getByRole("region", { name: "试卷知识图" }));
+    const detail = within(view.getByRole("article", { name: "节点详情" }));
+    expect(view.getByRole("button", { name: "按知识点", pressed: true })).toBeVisible();
+    fireEvent.click(view.getByRole("button", { name: "按题号" }));
+    const directory = within(view.getByRole("navigation", { name: "原卷题号" }));
+    expect(directory.getAllByRole("button")).toHaveLength(16);
+    expect(view.getByRole("button", { name: "上一题" })).toBeDisabled();
+    fireEvent.click(directory.getByRole("button", { name: "第一题第6小题" }));
+    expect(detail.getByText(/填空题/)).toBeInTheDocument();
+    const answer = detail.getByText("提示与参考答案");
+    fireEvent.click(answer);
+    expect(answer.parentElement).toHaveAttribute("open");
+    fireEvent.click(view.getByRole("button", { name: "下一题" }));
+    expect(view.getByText("7 / 16")).toBeInTheDocument();
+    expect(detail.getByText(/选择题/)).toBeInTheDocument();
+    expect(detail.getByText("提示与参考答案").parentElement).not.toHaveAttribute("open");
+    const titleOfQuestion = "第二题第1小题";
+    const href = detail.getByRole("link", { name: "打开智能答疑：" + titleOfQuestion }).getAttribute("href");
+    fireEvent.click(view.getByRole("button", { name: "按知识点" }));
+    expect(view.getByRole("button", { name: titleOfQuestion, pressed: true })).toBeVisible();
+    expect(detail.getByRole("link", { name: "打开智能答疑：" + titleOfQuestion })).toHaveAttribute("href", href);
+    fireEvent.click(view.getByRole("button", { name: "按题号" }));
+    const jump = view.getByLabelText("跳到题号");
+    expect(jump).toHaveDisplayValue("第二题第1小题 · 选择题");
+    const last = within(jump).getByRole("option", { name: "第六题 · 解答题" });
+    fireEvent.change(jump, { target: { value: last.getAttribute("value") } });
+    expect(detail.getByRole("heading", { name: "第六题" })).toBeVisible();
+    expect(view.getByRole("button", { name: "下一题" })).toBeDisabled();
+    fireEvent.click(view.getByRole("button", { name: "上一题" }));
+    expect(detail.getByRole("heading", { name: "第五题" })).toBeVisible();
+  });
+
+  it("preserves gaps in the source numbering when moving through available questions", () => {
+    const paper = paperDocuments([]).find(({ id }) => id === "bupt-advanced-a-2025-autumn-final")!;
+    render(<LibraryGraph document={paper} kind="试卷" onBack={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "按题号" }));
+    fireEvent.click(screen.getByRole("button", { name: "第一题第2小题" }));
+    fireEvent.click(screen.getByRole("button", { name: "下一题" }));
+    expect(screen.getByRole("heading", { name: "第一题第4小题" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "第一题第3小题" })).toBeNull();
+  });
+
   it("shows the restored final proof with its original format, source page and full answer draft", () => {
     const id = "bupt-advanced-a-2024-autumn-final-a";
     const title = samplePapers.find((entry) => entry.id === id)!.paper.title;
     const exam: PracticeArchive = {
       id, title, subject: "高等数学", academicYear: "2024-2025", examType: "期末",
-      files: [{ id: pdfPracticeTranscriptions.get(id)!.pdfSha256, name: "final.pdf", label: "原卷 PDF", pageCount: 3 }],
+      files: [{ id: pdfPracticeTranscriptions.get(id)!.pdfSha256!, name: "final.pdf", label: "原卷 PDF", pageCount: 3 }],
     };
     render(<KnowledgeSearch practiceArchives={[exam]} />);
     fireEvent.click(screen.getByRole("button", { name: "查看试卷" }));
-    const shelf = screen.getByRole("region", { name: "试卷封面书架" });
+    const shelf = screen.getByRole("region", { name: "试卷列表" });
     const cover = within(shelf).getByRole("button", { name: (name) => name.includes(title) });
     expect(cover).toHaveTextContent("17 道题");
-    fireEvent.click(cover);
+    fireEvent.click(screen.getByRole("button", { name: "封面" }));
+    const covers = screen.getByRole("region", { name: "试卷封面书架" });
+    fireEvent.click(within(covers).getByRole("button", { name: (name) => name.includes(title) }));
     const graph = within(screen.getByRole("region", { name: "试卷知识图" }));
     fireEvent.change(graph.getByLabelText("跳到知识点"), { target: { value: "积分不等式" } });
     expect(graph.getByRole("button", { name: "积分不等式", pressed: true })).toBeInTheDocument();
@@ -44,6 +95,10 @@ describe("math knowledge library", () => {
     const target = detail.getByRole("link", { name: "打开智能答疑：第八题" }).getAttribute("href")!;
     expect(new URLSearchParams(target.split("#")[1]).get("question")).toContain("（2）");
     expect(detail.queryByText("提示与参考答案")).not.toBeInTheDocument();
+    fireEvent.click(graph.getByRole("button", { name: "按题号" }));
+    expect(graph.getByRole("button", { name: "第八题", current: "step" })).toBeInTheDocument();
+    expect(detail.getByRole("link", { name: "原卷第 2 页" })).toBeInTheDocument();
+    expect(graph.getByRole("button", { name: "下一题" })).toBeDisabled();
   });
 
   it("opens the original preview section and can find a card in any chapter of the book", async () => {
@@ -78,6 +133,45 @@ describe("math knowledge library", () => {
     }
   });
 
+  it("resumes a book at its own last section and gives explicit links priority", async () => {
+    const target: EvidenceCard = { ...testTextbookCard, id: testTextbook.id + ":restore", title: "第二节知识点",
+      source: { ...testTextbookCard.source, section: "第二章 · 第二节 极值" } };
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [testTextbookCard, target] })));
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const page = render(<KnowledgeSearch serverBooks={[testTextbook]} />);
+    const open = () => fireEvent.click(screen.getByRole("button", { name: (text) => text.includes(testTextbook.title) }));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "下一节" }));
+    expect(await screen.findByRole("article", { name: target.title })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "返回教材" }));
+    expect(screen.getByText(/继续阅读 · 第二章/)).toBeVisible();
+    page.unmount();
+    const next = render(<KnowledgeSearch serverBooks={[testTextbook]} />);
+    open();
+    expect(await screen.findByRole("article", { name: target.title })).toHaveFocus();
+    next.unmount();
+    render(<KnowledgeSearch serverBooks={[testTextbook]} initialBookId={testTextbook.id} initialEntryId={testTextbookCard.id} />);
+    expect(await screen.findByRole("article", { name: testTextbookCard.title })).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "下一节" }));
+    fireEvent.click(screen.getByRole("button", { name: "返回教材" }));
+    open();
+    expect(await screen.findByRole("article", { name: target.title })).toHaveFocus();
+  });
+
+  it("opens the original textbook section and focuses the exact card from a graph source link", async () => {
+    const source = { ...testTextbookCard.source, section: "第二章 · 第二节 极值" };
+    const target: EvidenceCard = { ...testTextbookCard, id: `${testTextbook.id}:target`, title: "图谱跳转验收条目", source };
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ data: [testTextbookCard, target] })));
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const originalScroll = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    try {
+      render(<KnowledgeSearch serverBooks={[testTextbook]} initialBookId={testTextbook.id} initialEntryId={target.id} />);
+      expect(await screen.findByRole("heading", { name: "第二节 极值" })).toBeVisible();
+      expect(screen.getByRole("article", { name: target.title })).toHaveFocus();
+    } finally { HTMLElement.prototype.scrollIntoView = originalScroll; }
+  });
+
   it("combines shelf search and filters, preserves each tab's selection, and opens one archived PDF per paper", () => {
     savePersonalBook(personalBook);
     const exam: PracticeArchive = {
@@ -100,7 +194,7 @@ describe("math knowledge library", () => {
     fireEvent.change(screen.getByLabelText("学年"), { target: { value: "2025-2026" } });
     fireEvent.change(screen.getByLabelText("考试类型"), { target: { value: "期中" } });
     fireEvent.keyDown(screen.getByLabelText("考试类型"), { key: "Escape" });
-    const shelf = screen.getByRole("region", { name: "试卷封面书架" });
+    const shelf = screen.getByRole("region", { name: "试卷列表" });
     expect(within(shelf).queryByRole("button", { name: /导入示例卷/ })).not.toBeInTheDocument();
     fireEvent.click(within(shelf).getByRole("button", { name: /数学分析期中卷/ }));
     const files = screen.getByRole("region", { name: "试卷 PDF" });
@@ -109,7 +203,7 @@ describe("math knowledge library", () => {
     fireEvent.click(screen.getByRole("button", { name: "返回试卷" }));
     expect(screen.getByRole("button", { name: "取消学年：2025-2026" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "清除过滤" }));
-    expect(screen.getByRole("button", { name: /导入示例卷/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /导入示例卷/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "查看教材" }));
     expect(screen.getByRole("searchbox", { name: "搜索教材" })).toHaveValue("线性代数");
   });
@@ -122,7 +216,9 @@ describe("math knowledge library", () => {
     expect(screen.getByRole("region", { name: "教材阅读" })).toBeInTheDocument();
     expect(screen.getByRole("article", { name: "PDF 第 3 页" })).toHaveTextContent("矩阵乘法一般不满足交换律");
     fireEvent.click(screen.getByRole("button", { name: "查看试卷" }));
-    fireEvent.click(screen.getByRole("button", { name: /导入示例卷/ }));
+    expect(screen.queryByRole("button", { name: /导入示例卷/ })).not.toBeInTheDocument();
+    const title = samplePapers[0].paper.title;
+    fireEvent.click(screen.getByRole("button", { name: (name) => name.includes(title) }));
     expect(screen.getByRole("region", { name: "试卷知识图" })).toBeInTheDocument();
     expect(screen.getByText("提示与参考答案")).toBeInTheDocument();
   });
@@ -135,7 +231,7 @@ describe("math knowledge library", () => {
     };
     render(<KnowledgeSearch practiceArchives={[exam]} />);
     fireEvent.click(screen.getByRole("button", { name: "查看试卷" }));
-    const shelf = screen.getByRole("region", { name: "试卷封面书架" });
+    const shelf = screen.getByRole("region", { name: "试卷列表" });
     const sourceTitle = samplePapers.find(({ id }) => id === exam.id)!.paper.title;
     const entry = within(shelf).getByRole("button", { name: (name) => name.includes(sourceTitle) });
     expect(entry).toHaveTextContent("19 道题");
@@ -206,6 +302,11 @@ describe("math knowledge library", () => {
     fireEvent.submit(screen.getByRole("form", { name: "教材知识检索" }));
     await screen.findByText(/公共课程检索暂不可用/);
     expect(screen.getByText(/线性代数讲义 · PDF第3页/)).toBeVisible();
+    fireEvent.click(screen.getByText("查看检索过程"));
+    const path = await screen.findByRole("region", { name: "检索步骤" });
+    expect(path).toHaveTextContent("本次检索未返回数据");
+    expect(path).toHaveTextContent("扫描 1 本教材 · 召回 1 条摘录");
+    expect(path).not.toHaveTextContent("数据库教材");
   });
   it("searches a personal PDF without sending the query or private pages to any server, then restores selection", async () => {
     savePersonalBook(personalBook); writeTextbookSelection(personalBook.id);
@@ -222,19 +323,24 @@ describe("math knowledge library", () => {
     cleanup(); renderSearch();
     expect(screen.getByLabelText("检索教材")).toHaveValue(personalBook.id);
   });
-  it("keeps old local records manageable with no client-side intake", () => {
-    savePersonalBook(personalBook);
-    const before = readPersonalLibrary().books;
+  it("removes the manage view and lets users revoke AI consent while reading an existing textbook", () => {
+    const book = savePersonalBook({ ...personalBook, allowAiUse: true });
     render(<KnowledgeSearch />);
+    const navigation = screen.getByRole("group", { name: "知识库功能" });
+    expect(within(navigation).getByRole("link", { name: "教材知识图谱" })).toHaveAttribute("href", "/knowledge/graph");
+    expect(within(navigation).getAllByRole("button").map((button) => button.textContent)).toEqual(["查看教材", "查看试卷", "检索"]);
     expect(screen.queryByRole("button", { name: "上传 PDF 教材" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "修改" }));
-    expect(screen.getByRole("button", { name: "移除这份个人教材" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("上传试卷 JSON")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "上传 PDF 教材" })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("导入教材 OCR 索引")).not.toBeInTheDocument();
-    expect(readPersonalLibrary().books).toEqual(before);
+    fireEvent.click(screen.getByRole("button", { name: (name) => name.includes(book.title) }));
+    const reader = screen.getByRole("region", { name: "教材阅读" });
+    expect(within(reader).queryByRole("button", { name: /删除|移除|撤下/ })).not.toBeInTheDocument();
+    expect(readPersonalLibrary().books).toEqual([book]);
+    const consent = within(reader).getByRole("checkbox", { name: /发送给 DeepSeek/ });
+    expect(consent).toBeChecked();
+    fireEvent.click(consent);
+    expect(consent).not.toBeChecked();
+    expect(readPersonalLibrary().books).toEqual([{ ...book, allowAiUse: false }]);
   });
-  it("searches exam questions by type without calling the textbook API when the scope is papers", () => {
+  it("reports live exam index counts and scores without calling the textbook API in papers-only mode", async () => {
     const fetcher = vi.fn();
     vi.stubGlobal("fetch", fetcher);
     renderSearch();
@@ -242,20 +348,48 @@ describe("math knowledge library", () => {
     fireEvent.change(screen.getByLabelText("检索课程知识的问题"), { target: { value: "切线方程" } });
     fireEvent.submit(screen.getByRole("form", { name: "教材知识检索" }));
     expect(screen.getByRole("region", { name: "试卷检索结果" })).toHaveTextContent("切线方程");
+    fireEvent.click(screen.getByText("查看检索过程"));
+    const path = await screen.findByRole("region", { name: "检索步骤" });
+    expect(path).toHaveTextContent(/扫描 \d+ 份试卷 · \d+ 道题/);
+    expect(path).toHaveTextContent(/命中 \d+ 道题 · 展示 \d+ 道/);
+    expect(path).not.toHaveTextContent(/公共教材|引用核对/);
+    expect(screen.getByRole("region", { name: "试卷命中明细" })).toHaveTextContent(/BM25 得分 \d+\.\d+/);
     expect(fetcher).not.toHaveBeenCalled();
   });
-  it("still lets the user manage a previously imported paper", () => {
-    const sample = { ...samplePapers[0], id: "local-test-paper", paper: { ...samplePapers[0].paper, title: "本地测试试卷" } };
+  it("reports the actual textbook trace, graph relations and source in textbooks-only mode", async () => {
+    const [anchor, related] = graphCards;
+    const data: RagSnapshot = {
+      ...snapshot, status: "matched", retrievalMode: "text", retrievalMs: 27, cards: [anchor, related],
+      graphLinks: [{ anchorId: anchor.id, cardId: related.id, relation: "justification" }],
+      trace: { query: graphQuestion, bundled: { status: "no_cards", keywordHits: 0, semanticHits: 0, vectorStatus: "not_requested" },
+        database: { cards: 54, keywordHits: 1 }, personalExcerpts: 0, graphRequested: true },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ data })));
+    renderSearch();
+    fireEvent.change(screen.getByLabelText("检索范围"), { target: { value: "books" } });
+    fireEvent.change(screen.getByLabelText("检索课程知识的问题"), { target: { value: graphQuestion } });
+    fireEvent.submit(screen.getByRole("form", { name: "教材知识检索" }));
+    fireEvent.click(screen.getByText("查看检索过程"));
+    expect(await screen.findByText(/公共教材检索耗时 27 ms/)).toBeVisible();
+    const path = screen.getByRole("region", { name: "检索步骤" });
+    expect(path).toHaveTextContent("扫描 54 张卡片 · 关键词召回 1 条");
+    expect(path).toHaveTextContent("补充 1 条关联资料");
+    expect(path).not.toHaveTextContent(/引用核对|试卷索引/);
+    const candidates = screen.getByRole("region", { name: "候选资料" });
+    expect(candidates).toHaveTextContent("方法依据 · 贝叶斯公式");
+    expect(candidates).toHaveTextContent("概率论测试教材 · 条件概率 · PDF 第 1 页");
+    fireEvent.change(screen.getByLabelText("检索范围"), { target: { value: "all" } });
+    expect(screen.queryByRole("heading", { name: "知识库检索详情" })).not.toBeInTheDocument();
+  });
+  it("still opens a previously imported paper after the manage view is removed", () => {
+    const sample = { ...demoPaper, id: "local-test-paper", paper: { ...demoPaper.paper, title: "本地测试试卷" } };
     importPersonalPapers([sample]);
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<KnowledgeSearch />);
-    fireEvent.click(screen.getByRole("button", { name: "修改" }));
-    expect(screen.getByText(/本地测试试卷 ·/)).toBeInTheDocument();
-    expect(readPersonalPapers().papers).toHaveLength(1);
-    fireEvent.click(screen.getAllByRole("button", { name: "移除此题" })[0]);
-    expect(readPersonalPapers().papers[0].paper.questions).toHaveLength(sample.paper.questions.length - 1);
-    fireEvent.click(screen.getByRole("button", { name: "移除整份试卷" }));
-    expect(readPersonalPapers().papers).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "查看试卷" }));
+    fireEvent.click(screen.getByRole("button", { name: /本地测试试卷/ }));
+    expect(screen.getByRole("region", { name: "试卷知识图" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /移除此题|移除整份试卷/ })).not.toBeInTheDocument();
+    expect(readPersonalPapers().papers).toEqual([sample]);
   });
   it("groups textbook and supplemental notes by section and displays their card subtypes", async () => {
     const id = "db-book-ui-fixture";
@@ -283,9 +417,13 @@ describe("math knowledge library", () => {
     expect(screen.getByRole("article", { name: theorem.title })).toHaveTextContent("曲线分段光滑");
     expect(screen.getByRole("article", { name: note.title })).toHaveTextContent("补充讲义 · 图 2、3");
     const index = screen.getByRole("complementary", { name: "本节速查" });
-    fireEvent.click(within(index).getByRole("button", { name: "线积分参数公式 · 公式 2" }));
+    const formula = within(index).getByRole("button", { name: "线积分参数公式 · 公式 2" });
+    expect(formula.querySelector(".katex")).toBeInTheDocument();
+    expect(formula).not.toHaveTextContent("公式 2");
+    fireEvent.click(formula);
     await waitFor(() => expect(document.getElementById(theorem.id + "-formula-1")).toHaveFocus());
-    fireEvent.click(within(definition).getByText("查看关系"));
+    expect(within(definition).getByRole("link", { name: "查看关系" })).toHaveAttribute("href", "/knowledge/graph?focus=" + encodeURIComponent(card.id));
+    fireEvent.click(within(definition).getByText("本书关联"));
     const related = await within(definition).findByRole("group", { name: "同节条目" });
     fireEvent.click(within(related).getByRole("button", { name: theorem.title }));
     await waitFor(() => expect(screen.getByRole("article", { name: theorem.title })).toHaveFocus());

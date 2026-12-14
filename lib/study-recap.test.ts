@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildStudyRecap, recapDemo, recapDemoDate, recentRecapRange, validRecapRange, type RecapMistake } from "./study-recap";
+import { buildStudyRecap, recentRecapRange, validRecapRange, type RecapMistake } from "./study-recap";
+import { recapDemo, recapDemoDate } from "@/testdata/study-recap";
 import { activityTimeline } from "./study-recap-activity";
 
 const first: RecapMistake = { id: "first", subject: "高等数学", question: "题目", createdAt: "2026-01-02", lastPracticedAt: "2026-01-04",

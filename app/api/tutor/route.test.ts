@@ -5,6 +5,7 @@ import { POST } from "@/app/api/tutor/route";
 import { examples } from "@/lib/examples";
 import { defaultSettings } from "@/lib/storage";
 import { exampleMethods } from "@/lib/alternative-methods";
+import { readTutorProgress, solveProgressHeader, tutorProgressType, type SolveProgress } from "@/lib/rag/progress";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.useRealTimers(); });
 
@@ -14,11 +15,128 @@ const completeAssessment = {
   message: "题目完整。", missingInformation: [], recommendedMode: "visual",
   modeReason: "观察函数零点与顶点有助理解。", visualizationUseful: true,
 };
+// These cases exercise model graph validation independently of local polynomial recognition.
+const modelGraphQuestion = "在区间 [-2,6] 内讨论 f(x)=x^2-4x+3 的零点和顶点。";
+const rankQuestion = "当 $s$ 等于几时，矩阵 $\\begin{pmatrix}12&1&1&2\\\\5&4&3&2\\\\9&5&2&s\\\\8&6&7&1\\end{pmatrix}$ 的秩为 3？";
+const radialIntegralQuestion = "设 \\(C\\) 是从 \\(A(1,0)\\) 到 \\(B(3,4)\\) 的不经过原点的光滑曲线，求 \\(\\int_C\\frac{x\\,dx+y\\,dy}{\\sqrt{x^2+y^2}}\\)。";
+const rankStep = {
+  id: "rank-check", title: "解出参数并验证秩",
+  explanation: "按第四列展开行列式。第 1、2、4 行与前 3 列形成的三阶子式为 107，所以矩阵的秩至少为 3。",
+  formulas: ["\\det A=470-107s", "470-107s=0\\implies s=\\frac{470}{107}"],
+  basis: "秩等于最高阶非零子式的阶数。",
+};
+const rankSolution = {
+  ...examples[0], normalizedQuestion: rankQuestion, subject: "线性代数", topics: ["矩阵的秩"], steps: [rankStep],
+  finalAnswerLatex: "s=\\frac{470}{107}", visualization: undefined,
+};
+const rankAssessment = { ...completeAssessment, normalizedQuestion: rankQuestion,
+  recommendedMode: "detailed", modeReason: "需要计算行列式并验证三阶子式。", visualizationUseful: false };
 const solveMock = (data: unknown) => vi.fn().mockResolvedValueOnce(upstream(completeAssessment)).mockResolvedValue(upstream(data));
 const requestFor = (body: unknown, provider?: string) => new NextRequest("http://localhost/api/tutor", { method: "POST", headers: { Authorization: "Bearer sk-test-only", "Content-Type": "application/json", ...(provider ? { "X-MathLab-Provider": provider } : {}) }, body: JSON.stringify(body) });
 const payloadOf = async (response: Response) => await response.json() as { code: string; data: { methods: unknown[]; questions: unknown[]; warnings: unknown[] } };
 
 describe("POST /api/tutor", () => {
+  function progressive(question: string) {
+    const request = requestFor({ action: "solve", question, mode: "auto" }, "deepseek");
+    request.headers.set("accept", tutorProgressType);
+    request.headers.set(solveProgressHeader, "1");
+    return POST(request);
+  }
+
+  it.each([
+    ["A(1,0)", "B(3,4)", "4"],
+    ["A(3,4)", "B(1,0)", "-4"],
+    ["A(-1,0)", "B(1,0)", "0"],
+    ["A(-1,0)", "B(1,1)", "\\sqrt{2}-1"],
+  ])("solves the radial line integral from %s to %s without model output", async (start, end, answer) => {
+    const model = vi.fn();
+    vi.stubGlobal("fetch", model);
+    const question = radialIntegralQuestion.replace("A(1,0)", start).replace("B(3,4)", end);
+    const response = await progressive(question);
+    const result = await readTutorProgress(response.body!);
+    expect(result).toMatchObject({ status: 200, payload: { data: {
+      status: "solved", subject: "高等数学", normalizedQuestion: question, finalAnswerLatex: answer,
+      steps: [
+        { formulas: expect.arrayContaining(["dr=\\frac{x\\,dx+y\\,dy}{\\sqrt{x^2+y^2}}"]) },
+        { title: "计算终点与起点的距离差" },
+      ],
+    } } });
+    expect(model).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    radialIntegralQuestion.replace("不经过原点的", ""),
+    radialIntegralQuestion.replace("A(1,0)", "A(0,0)"),
+    radialIntegralQuestion.replace("x\\,dx+", "y\\,dx+"),
+    radialIntegralQuestion.replace("\\int_C", "\\int_D"),
+    radialIntegralQuestion + "并画出曲线。",
+  ])("leaves a different or underspecified integral to the tutor model (%s)", async (question) => {
+    const model = vi.fn().mockResolvedValueOnce(upstream({
+      ...completeAssessment, normalizedQuestion: question, classification: "incomplete", missingInformation: ["需核对曲线条件"],
+    }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(requestFor({ action: "solve", question, mode: "auto" }));
+    expect(await response.json()).toMatchObject({ data: { status: "needs_more_info" } });
+    expect(model).toHaveBeenCalledTimes(1);
+  });
+
+  it("streams a validated step before the remaining bytes, with one call for a simple equation", async () => {
+    const question = "解方程 x+1=0";
+    const step = { id: "s1", title: "移项", explanation: "等式两边同时减一。", formulas: ["x=\\frac{-1}{1}"] };
+    const start = '{"status":"solved","steps":[' + JSON.stringify(step);
+    const rest = '],"id":"x","normalizedQuestion":"解方程 x+1=0","subject":"其他","questionType":"方程","topics":["等式"],"difficulty":"基础","finalAnswerLatex":"x=-1"}';
+    let stream!: ReadableStreamDefaultController<Uint8Array>;
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({ start(controller) { stream = controller; } });
+    const model = vi.fn().mockResolvedValue(new Response(body, { headers: { "Content-Type": "text/event-stream" } }));
+    vi.stubGlobal("fetch", model);
+    const response = await progressive(question);
+    const events: SolveProgress[] = [];
+    const done = readTutorProgress(response.body!, undefined, (event) => events.push(event));
+    const delta = (content: string) => encoder.encode("data: " + JSON.stringify({ choices: [{ delta: { content } }] }) + "\r\n\r\n");
+    for (const byte of delta(start.slice(0, -2))) stream.enqueue(Uint8Array.of(byte));
+    stream.enqueue(delta(start.slice(-2)));
+    await vi.waitFor(() => expect(events).toContainEqual(expect.objectContaining({ type: "step", step: expect.objectContaining(step) })));
+    stream.enqueue(delta(rest));
+    stream.enqueue(encoder.encode("data: [DONE]\n\n"));
+    stream.close();
+    expect(await done).toMatchObject({ status: 200, payload: { data: { finalAnswerLatex: "x=-1" } } });
+    expect(model).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(model.mock.calls[0][1].body).stream).toBe(true);
+    expect(events.filter((event) => event.type === "timing").map((item) => item.stage)).toEqual(["assessment", "generation"]);
+  });
+
+  it("clears provisional steps on validation retry and retains final validation", async () => {
+    const model = vi.fn().mockResolvedValueOnce(upstream({ ...examples[0], steps: [] }))
+      .mockResolvedValueOnce(upstream({ ...examples[0], steps: [] }));
+    vi.stubGlobal("fetch", model);
+    const response = await progressive("1+1");
+    const events: SolveProgress[] = [];
+    const result = await readTutorProgress(response.body!, undefined, (event) => events.push(event));
+    expect(events).toContainEqual({ type: "retry" });
+    expect(result?.status).toBe(502);
+    expect(events.some((e) => e.type === "answer")).toBe(false);
+    expect(model).toHaveBeenCalledTimes(2);
+  });
+
+  it("releases the checked answer while the graph request is still pending", async () => {
+    const graph = Promise.withResolvers<Response>();
+    const model = vi.fn().mockResolvedValueOnce(upstream(completeAssessment))
+      .mockResolvedValueOnce(upstream({ ...examples[0], visualization: undefined }))
+      .mockReturnValueOnce(graph.promise);
+    vi.stubGlobal("fetch", model);
+    const response = await progressive(modelGraphQuestion);
+    const events: SolveProgress[] = [];
+    const done = readTutorProgress(response.body!, undefined, (event) => events.push(event));
+    await vi.waitFor(() => expect(events.some((e) => e.type === "answer")).toBe(true));
+    const early = events.find((e) => e.type === "answer");
+    expect(early?.solution.visualization).toBeUndefined();
+    expect(early?.solution.finalAnswerLatex).toBe(examples[0].finalAnswerLatex);
+    graph.resolve(upstream({ visualization: examples[0].visualization, steps: [{ id: examples[0].steps[0].id, visualLayerIds: ["curve"] }] }));
+    expect(await done).toMatchObject({ status: 200, payload: { data: { id: early?.solution.id, visualization: { kind: "cartesian" } } } });
+    expect(events.at(-1)).toMatchObject({ type: "timing", stage: "graph" });
+  });
+
   it("retries a test-paper variant that merely rewords the numbers and returns a valid changed version", async () => {
     const source = { id: "s1", kind: "bank", question: "求函数 $f(x)=3x$ 在 $x=2$ 处的值。", topics: ["函数求值"] };
     const candidate = { sourceId: source.id, question: "计算 $f(2)$，其中 $f(x)=3x$。", answerLatex: "6",
@@ -169,6 +287,32 @@ describe("POST /api/tutor", () => {
     expect((await payloadOf(response)).data.warnings).toHaveLength(1);
   });
 
+  it("reaches DeepSeek authentication with a Workers-compatible redirect policy", async () => {
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.redirect === "error") throw new TypeError("Invalid redirect value");
+      return new Response(null, { status: 401 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "solve", question: "x+1=0", mode: "concise" }, "deepseek"));
+    expect(fetchMock).toHaveBeenCalledWith("https://api.deepseek.com/chat/completions", expect.objectContaining({ redirect: "manual" }));
+    expect(response.status).toBe(401);
+    expect((await payloadOf(response)).code).toBe("invalid_key");
+  });
+
+  it.each([302, 307, 308])("rejects upstream %i without following or exposing the target", async (status) => {
+    const redirect = "https://untrusted.invalid/target";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status, headers: { Location: redirect } }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "solve", question: "x+1=0", mode: "concise" }, "deepseek"));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("manual");
+    expect(response.status).toBe(502);
+    expect(response.headers.has("Location")).toBe(false);
+    const payload = await payloadOf(response);
+    expect(payload.code).toBe("upstream_error");
+    expect(JSON.stringify(payload)).not.toContain(redirect);
+  });
+
   it.each([[429, "rate_limited"], [503, "upstream_error"]])("maps upstream %i without leaking response details", async (status, code) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("private provider detail", { status })));
     const response = await POST(requestFor({ action: "multi-method", sourceQuestion: examples[0].normalizedQuestion }));
@@ -234,7 +378,7 @@ describe("POST /api/tutor", () => {
       interactiveParameters: [{ key: "k", reason: "模型擅自扩展", sourceQuote: "改变常数项" }],
     } };
     vi.stubGlobal("fetch", solveMock(data));
-    const response = await POST(requestFor({ action: "solve", question: examples[0].normalizedQuestion, mode: "auto" }));
+    const response = await POST(requestFor({ action: "solve", question: modelGraphQuestion, mode: "auto" }));
     const { data: result } = await response.json() as { data: import("@/lib/math-schema").SolveResult };
     expect(response.status).toBe(200);
     expect(result.visualization?.parameters).toEqual([]);
@@ -402,6 +546,66 @@ describe("POST /api/tutor", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it.each([
+    { finalAnswerLatex: "s=\\text{候选值}" },
+    { finalAnswerLatex: "470-107s=0" },
+    { finalAnswerLatex: "470 - 107 s = 0" },
+    { finalAnswerLatex: "", finalAnswerText: "令行列式等于零，再代回矩阵验证。" },
+  ])("retries a rank solution with no completed result: %j", async (placeholder) => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(upstream(rankAssessment))
+      .mockResolvedValueOnce(upstream({ ...rankSolution, ...placeholder })).mockResolvedValueOnce(upstream(rankSolution));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "solve", question: rankQuestion, mode: "detailed" }));
+    const retry = JSON.parse(fetchMock.mock.calls[2][1].body);
+    expect(retry.messages.at(-1).content).toContain("真正算出并核对 s 的取值");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ data: { finalAnswerLatex: rankSolution.finalAnswerLatex } });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns an explicit failure when both rank solutions stop at an intermediate equation", async () => {
+    const unfinished = { ...rankSolution, finalAnswerLatex: "470-107s=0" };
+    const fetchMock = vi.fn().mockResolvedValueOnce(upstream(rankAssessment))
+      .mockImplementation(async () => upstream(unfinished));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "solve", question: rankQuestion }));
+    expect(response.status).toBe(502);
+    expect(await response.json()).toMatchObject({ code: "incomplete_answer", message: expect.stringContaining("未给出明确答案") });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("repairs a follow-up that did not calculate the explicitly requested value", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(upstream({
+      title: "如何求 s", explanation: "行列式为零时再核对三阶子式。", formulas: ["470-107s=0"],
+    })).mockResolvedValueOnce(upstream({
+      title: "求出 s", explanation: rankStep.explanation, formulas: rankStep.formulas, finalAnswerLatex: rankSolution.finalAnswerLatex,
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "explain-step", question: rankQuestion, step: rankStep,
+      reason: "给我解出s的值啊", mode: "detailed", perspective: "foundation" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ data: { finalAnswerLatex: rankSolution.finalAnswerLatex } });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).messages[0].content).toContain("必须实际完成所问部分");
+  });
+
+  it.each([
+    { reason: "为什么要解出 s 的值？", perspective: "foundation" },
+    { reason: "给我解出 s 的值", perspective: "hint-only" },
+  ])("keeps local explanations and explicit hints available: %j", async ({ reason, perspective }) => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(upstream({
+      title: "行列式与秩", explanation: "四阶行列式为零，说明秩至多为三。",
+      ...(perspective === "hint-only" ? { finalAnswerLatex: rankSolution.finalAnswerLatex } : {}),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "explain-step", question: rankQuestion, step: rankStep,
+      reason, mode: "detailed", perspective }));
+    expect(response.status).toBe(200);
+    const { data } = await response.json() as { data: unknown };
+    expect(data).not.toHaveProperty("finalAnswerLatex");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("recommends concise text for a simple question and does not force visualization", async () => {
     const assessment = { ...completeAssessment, normalizedQuestion: "解方程 x+1=0",
       recommendedMode: "concise", modeReason: "只需移项。", visualizationUseful: false };
@@ -424,14 +628,54 @@ describe("POST /api/tutor", () => {
   it("honors a requested detailed explanation while preserving the AI recommendation", async () => {
     const fetchMock = solveMock(examples[0]);
     vi.stubGlobal("fetch", fetchMock);
-    const response = await POST(requestFor({ action: "solve", question: examples[0].normalizedQuestion, mode: "detailed" }));
+    const response = await POST(requestFor({ action: "solve", question: modelGraphQuestion, mode: "detailed" }));
     const { data } = await response.json() as { data: import("@/lib/math-schema").SolveResult };
     expect(data).toMatchObject({ recommendedMode: "visual", explanationMode: "detailed" });
-    expect(data.visualization).toBeUndefined();
+    expect(data.visualization?.layers).toEqual(examples[0].visualization?.layers);
     const body = JSON.parse(fetchMock.mock.calls[1][1].body);
     expect(body.messages[1].content).toContain("第一次学习此方法");
     expect(body.messages[1].content).toContain("verification");
     expect(body.messages[1].content).toContain("不输出内部思考");
+  });
+
+  it("draws the original tangent and binds it to the tangent step when assessment and model miss the graph", async () => {
+    const question = "求函数 $f(x)=x^3-2x$ 在 $x=2$ 处的切线方程。";
+    const original = examples[0];
+    const steps = [
+      { ...original.steps[0], title: "求导", explanation: "逐项求导。", formulas: ["f'(x)=3x^2-2"] },
+      { ...original.steps[1], title: "求切点坐标", explanation: "代入横坐标得到切点。", formulas: ["f(2)=4"] },
+      { ...original.steps[2], title: "写出切线方程", explanation: "用点斜式。", formulas: ["y=10x-16"] },
+    ];
+    const model = vi.fn()
+      .mockResolvedValueOnce(upstream({ ...completeAssessment, normalizedQuestion: question, recommendedMode: "detailed", visualizationUseful: false }))
+      .mockResolvedValueOnce(upstream({ ...original, normalizedQuestion: question, steps, finalAnswerLatex: "y=10x-16", visualization: undefined }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(requestFor({ action: "solve", question, mode: "detailed" }));
+    const { data } = await response.json() as { data: import("@/lib/math-schema").SolveResult };
+    expect(response.status).toBe(200);
+    expect(data.explanationMode).toBe("detailed");
+    expect(data.visualization?.layers.find(({ id }) => id === "contact")).toMatchObject({ x: [2], y: [4] });
+    expect(data.visualization?.layers.find(({ id }) => id === "tangent")).toMatchObject({ x: [1, 3], y: [-6, 14] });
+    expect(data.steps.map(({ visualLayerIds }) => visualLayerIds)).toEqual([["curve"], ["curve", "contact"], ["curve", "contact", "tangent"]]);
+    expect(model).toHaveBeenCalledTimes(2);
+  });
+
+  it("recovers an omitted graph with existing step IDs without generating another solution", async () => {
+    const original = examples[0];
+    const model = vi.fn().mockResolvedValueOnce(upstream(completeAssessment))
+      .mockResolvedValueOnce(upstream({ ...original, visualization: undefined }))
+      .mockResolvedValueOnce(upstream({
+        visualization: original.visualization,
+        steps: [{ id: original.steps[0].id, visualLayerIds: ["curve", "missing"] }],
+      }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(requestFor({ action: "solve", question: modelGraphQuestion }));
+    const { data } = await response.json() as { data: import("@/lib/math-schema").SolveResult };
+    expect(response.status).toBe(200);
+    expect(data.visualization?.kind).toBe("cartesian");
+    expect(data.steps[0].visualLayerIds).toEqual(["curve"]);
+    expect(data.finalAnswerLatex).toBe(original.finalAnswerLatex);
+    expect(model).toHaveBeenCalledTimes(3);
   });
 
   it("preserves structured teaching fields through proxy validation", async () => {
@@ -446,12 +690,29 @@ describe("POST /api/tutor", () => {
   it("preserves valid text when a graph has malformed configuration", async () => {
     const fetchMock = solveMock({ ...examples[0], visualization: { kind: "unknown" } });
     vi.stubGlobal("fetch", fetchMock);
-    const response = await POST(requestFor({ action: "solve", question: examples[0].normalizedQuestion, mode: "auto" }));
+    const response = await POST(requestFor({ action: "solve", question: modelGraphQuestion, mode: "auto" }));
     const { data } = await response.json() as { data: import("@/lib/math-schema").SolveResult };
     expect(response.status).toBe(200);
     expect(data.steps.length).toBeGreaterThan(0);
     expect(data.visualization).toBeUndefined();
     expect(data.limitations).toContain("图像数据不完整，已保留文字解析。");
+  });
+
+  it("keeps the drawable layers when a supplemental graph layer is invalid", async () => {
+    const lesson = examples[0];
+    const spec = lesson.visualization!;
+    const fetchMock = solveMock({
+      ...lesson,
+      visualization: { ...spec, layers: [...spec.layers, { type: "function", id: "bad", label: "无效曲线", expression: "sqrt(-1)" }] },
+      steps: [{ ...lesson.steps[0], visualLayerIds: ["curve", "bad"] }],
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await POST(requestFor({ action: "solve", question: modelGraphQuestion, mode: "auto" }));
+    const { data } = await response.json() as { data: import("@/lib/math-schema").SolveResult };
+    expect(response.status).toBe(200);
+    expect(data.visualization?.layers.map(({ id }) => id)).toEqual(spec.layers.map(({ id }) => id));
+    expect(data.steps[0].visualLayerIds).toEqual(["curve"]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("withholds an answer if solving discovers more missing conditions", async () => {

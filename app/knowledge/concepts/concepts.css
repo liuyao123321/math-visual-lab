@@ -1,0 +1,72 @@
+.concept-page {
+  --concept-accent: #315b4f;
+  max-width: 74rem;
+  margin-inline: auto;
+  padding: 1.65rem clamp(1rem, 4vw, 3rem) 3rem;
+}
+.dark .concept-page { --concept-accent: #b3d9c8; }
+.concept-page :is(a, button, input):focus-visible { outline: 2px solid var(--concept-accent); outline-offset: 2px; }
+.concept-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; }
+.concept-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.5rem;
+  width: fit-content;
+  color: var(--concept-accent);
+  font-size: .875rem;
+  text-underline-offset: .2em;
+}
+.concept-link:hover, .concept-results a:hover, .concept-edge-direction a:hover { text-decoration: underline; }
+.concept-heading { padding: .5rem 0 1.15rem; border-bottom: 1px solid var(--border); }
+.concept-heading h1 { font-size: 2rem; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+.concept-scope { max-width: 65ch; margin-top: .65rem; line-height: 1.7; }
+.concept-aliases { font-size: .86rem; color: var(--muted-foreground); margin-top: .6rem; overflow-wrap: anywhere; }
+.concept-aliases strong { margin-right: .35rem; }
+.concept-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 16rem); gap: 2rem; margin-top: 1.4rem; }
+.concept-layout:not(:has(.concept-sidebar)) { grid-template-columns: minmax(0, 46rem); }
+.concept-layout :is(h2, h3, h4) { overflow-wrap: anywhere; }
+.concept-layout h2 { font-size: 1.13rem; font-weight: 650; }
+.concept-readings h2 span { margin-inline-start: .35rem; font-size: .82rem; font-weight: 400; color: var(--muted-foreground); }
+.concept-readings, .concept-source-card { min-width: 0; }
+.concept-book { margin: 1.2rem 0 1.6rem; }
+.concept-book h3 { font-weight: 650; border-bottom: 1px solid var(--border); padding-bottom: .65rem; }
+.concept-source-card { padding: .95rem 0 .65rem; border-bottom: 1px solid var(--border); }
+.concept-source-card > p { margin-block: .5rem; line-height: 1.65; }
+.concept-source-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
+.concept-source-title h4 { font-weight: 650; }
+.concept-source-title span { color: var(--concept-accent); font-size: .78rem; flex-shrink: 0; }
+.concept-source-card p.concept-source-location, .concept-source-card p.concept-source-note {
+  color: var(--muted-foreground);
+  font-size: .84rem;
+}
+.concept-formulas { display: grid; gap: .45rem; margin: .7rem 0; min-width: 0; }
+.concept-conditions { margin-top: .65rem; font-size: .88rem; line-height: 1.55; }
+.concept-conditions h5 { font-weight: 650; }
+.concept-conditions ul { list-style: disc; padding-inline-start: 1.25rem; }
+.concept-sidebar { min-width: 0; padding-inline-start: 1rem; border-inline-start: 1px solid var(--border); }
+.concept-sidebar > .textbook-practice-list { margin-block-start: 0; }
+.concept-relations li { padding: .75rem 0; border-bottom: 1px solid var(--border); }
+.concept-relations p { font-size: .86rem; line-height: 1.6; }
+.concept-edge-direction { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; font-size: .9rem; overflow-wrap: anywhere; }
+.concept-edge-direction svg { align-self: center; flex-shrink: 0; }
+.concept-edge-direction a { color: var(--concept-accent); text-decoration: underline; text-underline-offset: .2em; }
+.concept-relations .concept-edge-kind { margin: .25rem 0; color: var(--concept-accent); font-weight: 600; }
+.concept-search { display: grid; gap: .4rem; max-width: 33rem; margin: 1.2rem 0; }
+.concept-search label { font-size: .88rem; font-weight: 550; }
+.concept-search > div { display: flex; gap: .55rem; }
+.concept-search input { min-width: 0; flex: 1; background: var(--background); border: 1px solid var(--border); border-radius: .4rem; padding: .35rem .65rem; }
+.concept-search input::placeholder { color: var(--muted-foreground); }
+.concept-results { max-width: 46rem; }
+.concept-results li { border-bottom: 1px solid var(--border); padding: .8rem 0; }
+.concept-results a { display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; color: var(--concept-accent); font-weight: 650; }
+.concept-results :is(p, li span) { line-height: 1.6; font-size: .88rem; }
+.concept-results li span { color: var(--muted-foreground); font-size: .8rem; }
+
+@media (max-width: 51rem) {
+  .concept-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .concept-sidebar { grid-row: 1; padding-inline-start: 0; border-inline-start: 0; }
+}
+@media (max-width: 34rem) {
+  .concept-heading h1 { font-size: 1.6rem; }
+}
